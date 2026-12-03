@@ -1,0 +1,54 @@
+/* KPI cards, charts, quick actions, timeline, score bars */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:18px}
+.kpi{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow);position:relative;overflow:hidden;border-top:3px solid var(--navy-3)}
+.kpi[data-go]{cursor:pointer;transition:.15s}
+.kpi[data-go]:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(18,35,63,.14)}
+.kpi .k-label{color:var(--muted);font-size:12.5px;font-weight:600}
+.kpi .k-value{font-size:28px;font-weight:700;color:var(--navy);margin-top:4px}
+.kpi .k-icon{position:absolute;right:12px;top:10px;font-size:22px;opacity:.55}
+.kpi .k-sub{font-size:11.5px;color:var(--muted)}
+.kpi.tone-success{border-top-color:var(--success)}
+.kpi.tone-warning{border-top-color:#e0a21a}
+.kpi.tone-danger{border-top-color:var(--danger)}
+.kpi.tone-info{border-top-color:var(--info)}
+.kpi.tone-gold{border-top-color:var(--gold)}
+
+.quick-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.quick-actions .btn{padding:12px}
+
+.bar-row{display:grid;grid-template-columns:130px 1fr 44px;gap:10px;align-items:center;margin:8px 0;font-size:12.5px}
+.bar-track{background:var(--neutral-bg);border-radius:6px;height:14px;overflow:hidden}
+.bar-fill{height:100%;background:var(--navy-3);border-radius:6px;transition:width .4s}
+.bar-fill.success{background:var(--success)}.bar-fill.warning{background:#e0a21a}.bar-fill.danger{background:var(--danger)}.bar-fill.info{background:var(--info)}.bar-fill.gold{background:var(--gold)}
+.bar-val{text-align:right;font-weight:700;color:var(--navy)}
+
+.donut-wrap{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.donut{width:128px;height:128px;border-radius:50%;display:grid;place-items:center;flex-shrink:0}
+.donut-hole{width:82px;height:82px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.donut-hole b{font-size:22px;color:var(--navy)}.donut-hole small{font-size:10.5px;color:var(--muted)}
+.legend div{font-size:12.5px;margin:4px 0;display:flex;align-items:center;gap:8px}
+.legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
+
+.timeline{list-style:none;margin:0;padding:0 0 0 16px;border-left:2px solid var(--border)}
+.timeline li{position:relative;padding:0 0 14px 16px;font-size:13px}
+.timeline li:before{content:"";position:absolute;left:-23px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--gold);border:2px solid #fff;box-shadow:0 0 0 1px var(--gold)}
+.timeline small{color:var(--muted);display:block}
+
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:16px}
+.flow .step{background:#fff;border:1px solid var(--border);border-radius:20px;padding:5px 14px;font-size:12.5px;font-weight:600;color:var(--navy)}
+.flow .step.current{background:var(--navy);color:#fff;border-color:var(--navy)}
+.flow .step.done{background:var(--success-bg);color:var(--success);border-color:#b6e0c9}
+.flow .arrow{color:var(--muted)}
+
+.score{display:flex;align-items:center;gap:8px;min-width:110px}
+.score .mini{flex:1;height:7px;background:var(--neutral-bg);border-radius:4px;overflow:hidden}
+.score .mini i{display:block;height:100%;background:var(--success)}
+.score.mid .mini i{background:#e0a21a}.score.low .mini i{background:var(--danger)}
+.rank{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--neutral-bg);font-weight:700;font-size:12px}
+.rank.r1{background:var(--gold);color:var(--navy)}
+
+.threshold-alert{border-left:4px solid var(--danger);background:var(--danger-bg);padding:10px 14px;border-radius:8px;margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px}
+.threshold-alert.warn{border-left-color:#e0a21a;background:var(--warning-bg)}
+.progress{height:8px;background:var(--neutral-bg);border-radius:5px;overflow:hidden;min-width:90px}
+.progress i{display:block;height:100%;background:var(--success)}
+.progress.warn i{background:#e0a21a}.progress.bad i{background:var(--danger)}

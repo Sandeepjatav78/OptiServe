@@ -1,0 +1,25 @@
+/* Tables, toolbar, pagination */
+.toolbar{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:flex-end;background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;margin-bottom:12px}
+.tf{display:flex;flex-direction:column;gap:4px;min-width:160px;flex:1 1 170px;max-width:260px}
+.tf label{font-size:12px;font-weight:600;color:var(--navy)}
+.tf-btn{flex-direction:row;gap:8px;min-width:0;flex:0 0 auto;align-items:flex-end}
+.table-wrap{overflow-x:auto;background:#fff;border:1px solid var(--border);border-radius:var(--radius)}
+table.tbl{width:100%;border-collapse:collapse;font-size:13px}
+table.tbl th{background:#eef1f6;color:var(--navy);text-align:left;padding:10px 12px;font-size:12px;text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--border);white-space:nowrap}
+table.tbl th.sortable{cursor:pointer;user-select:none}
+table.tbl th.sortable:after{content:" ↕";color:#a4aec0;font-size:10px}
+table.tbl th.asc:after{content:" ▲";color:var(--navy)}
+table.tbl th.desc:after{content:" ▼";color:var(--navy)}
+table.tbl td{padding:9px 12px;border-bottom:1px solid #eef1f6;vertical-align:middle}
+table.tbl tbody tr:hover{background:#f8fafd}
+table.tbl td.empty{text-align:center;color:var(--muted);padding:26px}
+table.tbl td .btn{margin:1px 2px 1px 0}
+.pager{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 4px;font-size:12.5px;color:var(--muted)}
+.pager .pages{display:flex;gap:4px}
+.pager button{border:1px solid var(--border);background:#fff;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12.5px;color:var(--navy)}
+.pager button.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+.pager button:disabled{opacity:.4;cursor:default}
+.mini-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.mini-table th{text-align:left;color:var(--muted);font-size:11.5px;text-transform:uppercase;padding:6px 8px;border-bottom:1px solid var(--border)}
+.mini-table td{padding:7px 8px;border-bottom:1px solid #eef1f6}
+@media (max-width:700px){.tf{max-width:none}}
