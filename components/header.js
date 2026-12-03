@@ -2,28 +2,27 @@
 const Header = (function () {
   let seen = 0;
   function render(session) {
-    const initials = session.label.split(' ').map(w => w[0]).slice(0, 2).join('');
-    const notes = store.notifications.slice(0, 8);
+        const notes = store.notifications.slice(0, 8);
     const unread = Math.max(0, store.notifications.length - seen);
     return `
     <header class="app-header">
-      <div class="row" style="gap:0">
-        <button class="menu-btn" id="menuBtn" aria-label="Toggle menu">☰</button>
-        <div class="brand" data-go="dashboard"><span class="logo">O</span><div>OptiServe Hospitality<small>Right People + Right Resources + Right Time</small></div></div>
+      <div class="hdr-left">
+        <button class="menu-btn" id="menuBtn" aria-label="Open menu">${Icon.svg('menu', 22)}</button>
+        <a class="hdr-brand" href="#/dashboard">${Icon.logo(28)}<span>OptiServe</span></a>
       </div>
       <div class="hdr-right">
-        <div class="hdr-links"><a href="#" data-help="help">Help</a><a href="#" data-help="support">Contact Support</a></div>
+        <div class="hdr-links"><a href="#" data-help="help">Help</a><span class="sep"></span><a href="#" data-help="support">Contact Support</a></div>
         <div class="dropdown">
-          <button class="bell" id="bellBtn" aria-label="Notifications">🔔${unread ? `<span class="count">${Math.min(unread, 9)}</span>` : ''}</button>
+          <button class="icon-btn" id="bellBtn" aria-label="Notifications">${Icon.svg('bell', 20)}${unread ? `<span class="count">${Math.min(unread, 9)}</span>` : ''}</button>
           <div class="dd-menu" id="bellMenu" style="min-width:300px"><div class="dd-head"><b>Notifications</b>Latest activity across modules</div>
             <div class="notif-list">${notes.map(n => `<div class="notif-item">${UI.esc(n.msg)}<small>${UI.esc(n.time)}</small></div>`).join('') || '<div class="notif-item">No notifications</div>'}</div></div>
         </div>
         <div class="dropdown">
-          <button class="dd-btn" id="userBtn"><span class="avatar">${initials}</span>${UI.esc(session.label)} ▾</button>
+          <button class="user-btn" id="userBtn" aria-label="Account menu" title="${UI.esc(session.label)}"><span class="avatar">${Icon.svg('user', 18)}</span>${Icon.svg('chevronDown', 16)}</button>
           <div class="dd-menu" id="userMenu"><div class="dd-head"><b>${UI.esc(session.name)}</b>${UI.esc(session.label)} · ${UI.esc(session.username)}</div>
-            <button class="dd-item" data-go="dashboard">🏠 My Dashboard</button>
-            <button class="dd-item" id="resetData">♻ Reset Demo Data</button>
-            <button class="dd-item" id="logoutBtn">⎋ Logout</button></div>
+            <button class="dd-item" data-go="dashboard">${Icon.svg('home', 16)}My Dashboard</button>
+            <button class="dd-item" id="resetData">${Icon.svg('refresh', 16)}Reset Demo Data</button>
+            <button class="dd-item" id="logoutBtn">${Icon.svg('logout', 16)}Logout</button></div>
         </div>
       </div>
     </header>`;
@@ -43,6 +42,7 @@ const Header = (function () {
       onConfirm: () => { store.reset(); location.reload(); }
     });
     root.querySelector('#menuBtn').onclick = () => document.body.classList.toggle('sidebar-open');
+    const ov = root.querySelector('#sbOverlay'); if (ov) ov.onclick = () => document.body.classList.remove('sidebar-open');
     root.querySelectorAll('[data-help]').forEach(a => a.addEventListener('click', e => {
       e.preventDefault();
       Modal.open({ title: a.dataset.help === 'help' ? 'Help' : 'Contact Support', size: 'sm', body: a.dataset.help === 'help'

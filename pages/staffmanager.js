@@ -11,8 +11,8 @@
   Dashboards.staffmanager = el => {
     const c = k => E().filter(e => e.attendance === k).length;
     el.innerHTML = pageHeader('Staff Manager Dashboard', 'Workforce overview') +
-      kpis([{ label: 'Total Staff', value: E().length, icon: '👥', go: 'employees' }, { label: 'Present Today', value: c('Present'), tone: 'success', icon: '✅', go: 'attendance' }, { label: 'Absent Today', value: c('Absent'), tone: 'danger', icon: '❌', go: 'attendance' },
-        { label: 'On Leave', value: c('On Leave'), tone: 'warning', icon: '🌴', go: 'attendance' }, { label: 'Unverified Skills', value: E().filter(e => !e.verified).length, tone: 'gold', icon: '🔎', go: 'competency-verification' }]) +
+      kpis([{ label: 'Total Staff', value: E().length, icon: 'users', go: 'employees' }, { label: 'Present Today', value: c('Present'), tone: 'success', icon: 'checkCircle', go: 'attendance' }, { label: 'Absent Today', value: c('Absent'), tone: 'danger', icon: 'xCircle', go: 'attendance' },
+        { label: 'On Leave', value: c('On Leave'), tone: 'warning', icon: 'sun', go: 'attendance' }, { label: 'Unverified Skills', value: E().filter(e => !e.verified).length, tone: 'gold', icon: 'search', go: 'competency-verification' }]) +
       '<div class="grid-2">' + panel('Staff by Shift', UI.bars(['Morning', 'Evening', 'Night'].map(s => ({ label: s, value: E().filter(e => e.shift === s).length })))) +
       panel('Quick Actions', `<div class="quick-actions">${UI.go('Add Staff', 'employees')}${UI.go('Mark Attendance', 'attendance')}${UI.go('Assign Shifts', 'shifts')}${UI.go('Workload', 'workload-evaluation')}</div>`) + '</div>';
   };
@@ -123,7 +123,7 @@
     const dt = UI.dataTable(el.querySelector('#tbl'), {
       rows: E, pageSize: 10, search: { label: 'Employee Name', placeholder: 'Search by employee name', keys: ['name'] },
       filters: [{ key: 'availability', label: 'Availability Status', options: ['Available', 'Occupied', 'Unavailable'], all: 'All Status' }, { key: 'attendance', label: 'Attendance', options: ['Present', 'Absent', 'On Leave'], all: 'All' }, { key: 'lastUpdated', label: 'Date', options: [store.today()], all: 'All Dates', match: (r, v) => String(r.lastUpdated).startsWith(v) }],
-      columns: [{ label: 'S No', render: (r, i) => i }, { key: 'name', label: 'Employee Name' }, { key: 'designation', label: 'Designation' }, { key: 'shift', label: 'Shift Type' }, { key: 'attendance', label: 'Attendance', render: r => badge(r.attendance) }, { key: 'availability', label: 'Availability', render: r => badge(r.availability) }, { key: 'lastUpdated', label: 'Last Updated', render: r => UI.fmtDate(r.lastUpdated) }, { label: 'Actions', render: r => act('✎ Edit', 'edit', r.id) }],
+      columns: [{ label: 'S No', render: (r, i) => i }, { key: 'name', label: 'Employee Name' }, { key: 'designation', label: 'Designation' }, { key: 'shift', label: 'Shift Type' }, { key: 'attendance', label: 'Attendance', render: r => badge(r.attendance) }, { key: 'availability', label: 'Availability', render: r => badge(r.availability) }, { key: 'lastUpdated', label: 'Last Updated', render: r => UI.fmtDate(r.lastUpdated) }, { label: 'Actions', render: r => act('Edit', 'edit', r.id) }],
       onAction: (a, id, r) => attModal(r, () => { dt.refresh(); kp(); })
     });
     el.querySelector('#mark').onclick = () => attModal(null, () => { dt.refresh(); kp(); });
@@ -169,7 +169,7 @@
     const avg = Math.round(E().reduce((a, e) => a + e.attendancePct, 0) / E().length);
     const done = E().reduce((a, e) => a + e.tasksCompleted, 0), asg = E().reduce((a, e) => a + e.tasksAssigned, 0);
     el.innerHTML = pageHeader('Workforce Analytics', 'Performance, attendance and availability trends') +
-      kpis([{ label: 'Total Staff', value: E().length, icon: '👥' }, { label: 'Avg Attendance', value: avg + '%', tone: 'success', icon: '📅' }, { label: 'Tasks Assigned', value: asg, tone: 'info', icon: '📋' }, { label: 'Tasks Completed', value: done, tone: 'success', icon: '✅' }, { label: 'Top Rated (A)', value: E().filter(e => e.rating === 'A').length, tone: 'gold', icon: '⭐' }]) +
+      kpis([{ label: 'Total Staff', value: E().length, icon: 'users' }, { label: 'Avg Attendance', value: avg + '%', tone: 'success', icon: 'calendar' }, { label: 'Tasks Assigned', value: asg, tone: 'info', icon: 'clipboard' }, { label: 'Tasks Completed', value: done, tone: 'success', icon: 'checkCircle' }, { label: 'Top Rated (A)', value: E().filter(e => e.rating === 'A').length, tone: 'gold', icon: 'star' }]) +
       '<div class="grid-2">' + panel('Availability Mix', UI.donut(['Available', 'Occupied', 'Unavailable'].map(s => ({ label: s, value: E().filter(e => e.availability === s).length })), 'Staff')) + panel('Tasks Completed by Staff (Top 6)', UI.bars(E().slice().sort((a, b) => b.tasksCompleted - a.tasksCompleted).slice(0, 6).map(e => ({ label: e.name, value: e.tasksCompleted, tone: 'success' })))) + '</div><div id="tbl"></div>';
     UI.dataTable(el.querySelector('#tbl'), {
       rows: E, pageSize: 8, search: { label: 'Employee Name', placeholder: 'Search by employee name', keys: ['name'] },

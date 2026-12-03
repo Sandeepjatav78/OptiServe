@@ -30,10 +30,24 @@ const UI = (function () {
   const chips = (arr, alt) => (arr || []).map(s => `<span class="chip ${alt ? 'alt' : ''}">${esc(s)}</span>`).join('') || '<span class="muted">—</span>';
 
   const kpis = items => `<div class="kpi-grid">${items.map(k => `<div class="kpi ${k.tone ? 'tone-' + k.tone : ''}"${k.go ? ` data-go="${k.go}"${k.params ? ` data-params="${esc(k.params)}"` : ''}` : ''}>
-      ${k.icon ? `<span class="k-icon">${k.icon}</span>` : ''}<div class="k-label">${esc(k.label)}</div><div class="k-value">${esc(k.value)}</div>${k.sub ? `<div class="k-sub">${esc(k.sub)}</div>` : ''}</div>`).join('')}</div>`;
+      <span class="k-icon">${Icon.svg(k.icon || (k.go && Icon.ROUTE[k.go]) || 'chart', 24)}</span><div class="k-text"><div class="k-label">${esc(k.label)}</div><div class="k-value">${esc(k.value)}</div>${k.sub ? `<div class="k-sub">${esc(k.sub)}</div>` : ''}</div></div>`).join('')}</div>`;
 
-  const pageHeader = (title, sub, actions) => `<div class="page-head"><div><h1>${esc(title)}</h1>${sub ? `<p class="sub">${esc(sub)}</p>` : ''}</div><div class="page-actions">${actions || ''}</div></div>`;
-  const panel = (title, body, actions) => `<section class="panel"><div class="panel-head"><h3>${title}</h3><div>${actions || ''}</div></div><div class="panel-body">${body}</div></section>`;
+  // Breadcrumb under the page title: "Dashboard > Current Page" (set by the router before each render)
+  let crumb = '', crumbUsed = false;
+  const setCrumb = c => { crumb = c; crumbUsed = false; };
+  const crumbs = () => {
+    if (crumbUsed || !crumb) return '';
+    crumbUsed = true;
+    return `<nav class="breadcrumbs"><a href="#/dashboard">Dashboard</a>${Icon.svg('chevronRight', 14)}<span>${esc(crumb)}</span></nav>`;
+  };
+  const pageHeader = (title, sub, actions) => `<div class="page-head"><div class="ph-text"><h1>${esc(title)}</h1>${crumbs()}${sub ? `<p class="sub">${esc(sub)}</p>` : ''}</div><div class="page-actions">${actions || ''}</div></div>`;
+  const panel = (title, body, actions) => `<section class="panel"><div class="panel-head"><h3>${title}</h3><div class="panel-actions">${actions || ''}</div></div><div class="panel-body">${body}</div></section>`;
+
+  // After a page renders: give quick-action and back buttons their minimal icons
+  const decorate = root => {
+    root.querySelectorAll('.quick-actions [data-go]').forEach(b => { if (!b.querySelector('svg')) b.insertAdjacentHTML('afterbegin', Icon.route(b.dataset.go, 18)); });
+    root.querySelectorAll('.page-actions [data-go]').forEach(b => { if (/^back|^room inspection$/i.test(b.textContent.trim()) && !b.querySelector('svg')) b.insertAdjacentHTML('afterbegin', Icon.svg('arrowLeft', 16)); });
+  };
   const alert = (msg, type) => `<div class="alert alert-${type || 'info'}">${msg}</div>`;
   const kv = obj => `<dl class="kv">${Object.keys(obj).map(k => `<dt>${esc(k)}</dt><dd>${obj[k] == null || obj[k] === '' ? '—' : obj[k]}</dd>`).join('')}</dl>`;
 
@@ -41,7 +55,7 @@ const UI = (function () {
     const max = Math.max.apply(null, items.map(i => i.value).concat([1]));
     return items.map(i => `<div class="bar-row"><span>${esc(i.label)}</span><div class="bar-track"><div class="bar-fill ${i.tone || ''}" style="width:${Math.round(i.value / max * 100)}%"></div></div><span class="bar-val">${esc(i.value)}</span></div>`).join('');
   };
-  const PAL = ['#27477a', '#c8a04a', '#1e8e5a', '#c9372c', '#2563c9', '#8a6a1e', '#7a8aa6'];
+  const PAL = ['#1B2A3D', '#5C1F2E', '#C9B88F', '#4F7A64', '#8A6B4A', '#7C8798', '#A8566A'];
   const donut = (items, label) => {
     const total = items.reduce((a, b) => a + b.value, 0) || 1;
     let acc = 0;
@@ -51,7 +65,7 @@ const UI = (function () {
   };
   const progress = (pct, warnAt, badAt) => `<div class="progress ${pct >= (badAt || 85) ? 'bad' : pct >= (warnAt || 65) ? 'warn' : ''}"><i style="width:${Math.min(100, pct)}%"></i></div>`;
   const scoreBar = v => `<div class="score ${v >= 80 ? '' : v >= 60 ? 'mid' : 'low'}"><div class="mini"><i style="width:${v}%"></i></div><b>${v}</b></div>`;
-  const flow = (steps, current) => `<div class="flow">${steps.map((s, i) => `<span class="step ${i < current ? 'done' : i === current ? 'current' : ''}">${esc(s)}</span>${i < steps.length - 1 ? '<span class="arrow">→</span>' : ''}`).join('')}</div>`;
+  const flow = (steps, current) => `<div class="flow">${steps.map((s, i) => `<span class="step ${i < current ? 'done' : i === current ? 'current' : ''}">${esc(s)}</span>${i < steps.length - 1 ? '<span class="arrow">' + Icon.svg('chevronRight', 14) + '</span>' : ''}`).join('')}</div>`;
   const tabsHtml = (tabs, active) => `<div class="tabs">${tabs.map(t => `<button type="button" class="tab ${t.id === active ? 'active' : ''}" data-tab="${esc(t.id)}">${esc(t.label)}</button>`).join('')}</div>`;
   const bindTabs = (el, cb) => el.addEventListener('click', e => { const t = e.target.closest('.tab[data-tab]'); if (t) { el.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t)); cb(t.dataset.tab); } });
 
@@ -67,7 +81,7 @@ const UI = (function () {
     el.classList.add('dt');
     const hasToolbar = cfg.search || filters.length;
     el.innerHTML = (hasToolbar ? `<div class="toolbar">
-      ${cfg.search ? `<div class="tf"><label>${esc(cfg.search.label || 'Search')}</label><input type="search" class="dt-q" placeholder="${esc(cfg.search.placeholder || 'Search...')}"></div>` : ''}
+      ${cfg.search ? `<div class="tf"><label>${esc(cfg.search.label || 'Search')}</label><div class="input-icon">${Icon.svg('search', 17)}<input type="search" class="dt-q" placeholder="${esc(cfg.search.placeholder || 'Search...')}"></div></div>` : ''}
       ${filters.map((f, i) => `<div class="tf"><label>${esc(f.label)}</label><select class="dt-f" data-i="${i}"><option value="">${esc(f.all || 'All')}</option>${options(f.options, st.f[f.key])}</select></div>`).join('')}
       <div class="tf tf-btn"><button type="button" class="btn btn-outline dt-clear">Clear</button><button type="button" class="btn btn-primary dt-search">Search</button></div></div>` : '') + '<div class="dt-body"></div>';
     const bodyEl = el.querySelector('.dt-body');
@@ -211,5 +225,5 @@ const UI = (function () {
   const staffOptions = (filterFn) => store.employees.filter(filterFn || (e => e.status === 'Active')).map(e => ({ value: e.name, label: `${e.name} (${e.designation})` }));
   const param = (p, k) => (p && p[k] != null ? p[k] : '');
 
-  return { esc, badge, options, act, go, today, addDays, fmtDate, chips, kpis, pageHeader, panel, alert, kv, bars, donut, progress, scoreBar, flow, tabsHtml, bindTabs, dataTable, form, roomOptions, staffOptions, param };
+  return { setCrumb, decorate, esc, badge, options, act, go, today, addDays, fmtDate, chips, kpis, pageHeader, panel, alert, kv, bars, donut, progress, scoreBar, flow, tabsHtml, bindTabs, dataTable, form, roomOptions, staffOptions, param };
 })();

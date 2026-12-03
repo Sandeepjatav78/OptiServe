@@ -16,8 +16,8 @@
   Dashboards.inventorymanager = el => {
     const pend = store.replenishments.filter(r => r.status === 'Pending').length;
     el.innerHTML = pageHeader('Inventory Dashboard', 'Key metrics') +
-      kpis([{ label: 'Total Inventory Items', value: INV().length, icon: '📦', go: 'hotel-inventory' }, { label: 'Low Stock Items', value: low().length, tone: 'warning', icon: '⚠️', go: 'low-stock' }, { label: 'Pending Requests', value: pend, tone: 'info', icon: '📥', go: 'requests' },
-        { label: 'Resources Allocated', value: store.allocations.length, tone: 'success', icon: '📤', go: 'allocation-history' }, { label: 'Open Fulfillment Tasks', value: store.fulfillmentTasks.filter(f => f.status !== 'Delivered').length, tone: 'gold', icon: '🚚', go: 'fulfillment' }]) +
+      kpis([{ label: 'Total Inventory Items', value: INV().length, icon: 'package', go: 'hotel-inventory' }, { label: 'Low Stock Items', value: low().length, tone: 'warning', icon: 'alert', go: 'low-stock' }, { label: 'Pending Requests', value: pend, tone: 'info', icon: 'inbox', go: 'requests' },
+        { label: 'Resources Allocated', value: store.allocations.length, tone: 'success', icon: 'upload', go: 'allocation-history' }, { label: 'Open Fulfillment Tasks', value: store.fulfillmentTasks.filter(f => f.status !== 'Delivered').length, tone: 'gold', icon: 'truck', go: 'fulfillment' }]) +
       UI.flow(['Room Inspection', 'Resource Shortage', 'Replenishment Request', 'Resource Allocation', 'Fulfillment Task'], 2) +
       '<div class="grid-2">' + panel('Low Stock Items', `<table class="mini-table"><thead><tr><th>Item</th><th>Available</th><th>Threshold</th><th>Status</th></tr></thead><tbody>${low().slice(0, 6).map(i => `<tr><td>${esc(i.name)}</td><td>${i.qty}</td><td>${i.threshold}</td><td>${badge(i.status)}</td></tr>`).join('')}</tbody></table>`, UI.go('View all', 'low-stock', '', 'btn-outline btn-sm')) +
       panel('Pending Requests', `<table class="mini-table"><thead><tr><th>Request</th><th>Item</th><th>Qty</th><th>Floor</th></tr></thead><tbody>${store.replenishments.filter(r => r.status === 'Pending').slice(0, 6).map(r => `<tr><td>${esc(r.id)}</td><td>${esc(r.item)}</td><td>${r.qty}</td><td>${r.floor}</td></tr>`).join('') || '<tr><td colspan="4">No pending requests</td></tr>'}</tbody></table>`, UI.go('Process', 'requests', '', 'btn-outline btn-sm')) + '</div>';
@@ -110,7 +110,7 @@
         const req = p.req ? store.replenishments.find(r => r.id === p.req) : null; if (req) req.status = 'Accepted';
         const ful = { id: store.nextId('FUL', store.fulfillmentTasks, 3), requestId: req ? req.id : al.id, item: it.name, qty: +v.qty, floor: room.floor, assignedTo: '', status: 'Pending', created: store.today() }; store.fulfillmentTasks.unshift(ful);
         store.notify(`${v.qty} ${it.name} allocated to room ${room.number}`); store.save(); Toast.success('Inventory allocated successfully');
-        el.querySelector('#msg').innerHTML = `<div class="alert alert-success">✔ Allocation <b>${al.id}</b> done. Fulfillment task <b>${ful.id}</b> created.<span class="spacer"></span>${UI.go('Track Fulfillment', 'fulfillment', '', 'btn-outline btn-sm')}</div>`; f.reset(); dt.refresh();
+        el.querySelector('#msg').innerHTML = `<div class="alert alert-success">Allocation <b>${al.id}</b> done. Fulfillment task <b>${ful.id}</b> created.<span class="spacer"></span>${UI.go('Track Fulfillment', 'fulfillment', '', 'btn-outline btn-sm')}</div>`; f.reset(); dt.refresh();
       }
     });
     const dt = UI.dataTable(el.querySelector('#tbl'), { rows: () => store.allocations.slice(0, 5), pageSize: 5, columns: [{ key: 'id', label: 'Allocation ID' }, { key: 'item', label: 'Resource' }, { key: 'qty', label: 'Qty' }, { key: 'room', label: 'Room' }, { key: 'date', label: 'Date', render: r => UI.fmtDate(r.date) }, { key: 'status', label: 'Status', render: r => badge(r.status) }] });
@@ -118,7 +118,7 @@
 
   /* ---------- Allocation History ---------- */
   Nav.register('allocation-history', 'Allocation History', IM, el => {
-    el.innerHTML = pageHeader('Resource Allocation History', 'Room / floor-wise asset tracking') + kpis([{ label: 'Total Allocations', value: store.allocations.length, icon: '🗂️' }, { label: 'Rooms Allocated', value: new Set(store.allocations.map(a => a.room)).size, icon: '🚪' }, { label: 'Total Units', value: store.allocations.reduce((a, b) => a + b.qty, 0), icon: '📦' }]) + '<div id="tbl"></div>';
+    el.innerHTML = pageHeader('Resource Allocation History', 'Room / floor-wise asset tracking') + kpis([{ label: 'Total Allocations', value: store.allocations.length, icon: 'folder' }, { label: 'Rooms Allocated', value: new Set(store.allocations.map(a => a.room)).size, icon: 'door' }, { label: 'Total Units', value: store.allocations.reduce((a, b) => a + b.qty, 0), icon: 'package' }]) + '<div id="tbl"></div>';
     UI.dataTable(el.querySelector('#tbl'), {
       rows: () => store.allocations, pageSize: 10, search: { label: 'Search Resource', placeholder: 'Resource, room or ID', keys: ['item', 'room', 'id'] },
       filters: [{ key: 'floor', label: 'Floor', options: [1, 2, 3, 4, 5].map(f => ({ value: f, label: 'Floor ' + f })), all: 'All Floors' }, { key: 'status', label: 'Status', options: ['Allocated', 'Reallocated', 'Returned'], all: 'All Status' }],
@@ -131,12 +131,12 @@
     Nav.register(id, title, IM, el => {
       const R = () => store.replenishments, c = s => R().filter(r => r.status === s).length;
       el.innerHTML = pageHeader(title, 'View and process incoming inventory requests from different sources') + UI.flow(['Resource Shortage', 'Replenishment Request', 'Resource Allocation', 'Fulfillment Task'], 2) +
-        kpis([{ label: 'Total Requests', value: R().length, icon: '📄' }, { label: 'Pending', value: c('Pending'), tone: 'warning', icon: '⏳' }, { label: 'Accepted', value: c('Accepted') + c('Fulfilled'), tone: 'success', icon: '✅' }, { label: 'Rejected', value: c('Rejected'), tone: 'danger', icon: '❌' }]) + '<div id="tbl"></div>';
+        kpis([{ label: 'Total Requests', value: R().length, icon: 'file' }, { label: 'Pending', value: c('Pending'), tone: 'warning', icon: 'hourglass' }, { label: 'Accepted', value: c('Accepted') + c('Fulfilled'), tone: 'success', icon: 'checkCircle' }, { label: 'Rejected', value: c('Rejected'), tone: 'danger', icon: 'xCircle' }]) + '<div id="tbl"></div>';
       const dt = UI.dataTable(el.querySelector('#tbl'), {
         rows: R, pageSize: 8, initialFilters: initialType ? { type: initialType } : {}, search: { label: 'Search', placeholder: 'Request ID, item or source', keys: ['id', 'item', 'source', 'requestedBy'] },
         filters: [{ key: 'type', label: 'Request Type', options: ['Resource Allocation', 'Replenishment', 'Inventory Transfer'], all: 'All Types' }, { key: 'source', label: 'Source', options: ['Room Inspection', 'Manual', 'Low Stock Alert'], all: 'All Sources' }, { key: 'status', label: 'Status', options: ['Pending', 'Accepted', 'Rejected', 'Fulfilled'], all: 'All Status' }],
         columns: [{ key: 'id', label: 'Request ID' }, { key: 'type', label: 'Type' }, { key: 'item', label: 'Item' }, { key: 'qty', label: 'Qty' }, { key: 'floor', label: 'Floor', render: r => r.floor || 'Central' }, { key: 'source', label: 'Source' }, { key: 'date', label: 'Requested', render: r => UI.fmtDate(r.date) }, { key: 'status', label: 'Status', render: r => badge(r.status) },
-          { label: 'Actions', render: r => act('View', 'view', r.id) + (r.status === 'Pending' ? act('✓ Accept', 'acc', r.id, 'btn-success-outline') + act('✕ Reject', 'rej', r.id, 'btn-danger-outline') : '') + (r.status === 'Accepted' ? UI.go('Allocate', 'resource-allocation', `item=${encodeURIComponent(r.item)}&qty=${r.qty}&room=${r.room || ''}&req=${r.id}`, 'btn-outline btn-sm') : '') }],
+          { label: 'Actions', render: r => act('View', 'view', r.id) + (r.status === 'Pending' ? act('Accept', 'acc', r.id, 'btn-success-outline') + act('Reject', 'rej', r.id, 'btn-danger-outline') : '') + (r.status === 'Accepted' ? UI.go('Allocate', 'resource-allocation', `item=${encodeURIComponent(r.item)}&qty=${r.qty}&room=${r.room || ''}&req=${r.id}`, 'btn-outline btn-sm') : '') }],
         onAction: (a, id, r) => {
           if (a === 'view') return Modal.open({ title: 'Request ' + r.id, body: UI.kv({ Type: r.type, Item: r.item, Quantity: r.qty, Floor: r.floor || 'Central', Room: r.room || '—', 'Requested By': r.requestedBy, Source: r.source, Status: badge(r.status), Reason: esc(r.reason) }) });
           if (a === 'acc') { r.status = 'Accepted'; const f = createFulfillment(r); store.notify(`Request ${r.id} accepted`); store.save(); Toast.success('Request accepted – fulfillment task ' + (f ? f.id : '') + ' created'); }

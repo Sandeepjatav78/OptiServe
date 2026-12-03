@@ -5,85 +5,85 @@ const Dashboards = {}; // role -> render(el)
 const Nav = (function () {
   const MENUS = {
     superadmin: [
-      { id: 'dashboard', label: 'Dashboard', icon: '🏠' },
+      { id: 'dashboard', label: 'Dashboard', icon: 'home' },
       { group: 'Administration' },
-      { id: 'users', label: 'User Management', icon: '👥' },
-      { id: 'roles', label: 'Roles & Permissions', icon: '🛡️' },
-      { id: 'account-status', label: 'Account Status', icon: '🔐' },
+      { id: 'users', label: 'User Management', icon: 'users' },
+      { id: 'roles', label: 'Roles & Permissions', icon: 'shield' },
+      { id: 'account-status', label: 'Account Status', icon: 'lock' },
       { group: 'Configuration' },
-      { id: 'templates', label: 'Task Templates', icon: '📋' },
-      { id: 'task-config', label: 'Task Configuration', icon: '⚙️' },
-      { id: 'engine', label: 'Assignment Engine', icon: '🧠' },
-      { id: 'assignment-mode', label: 'Assignment Mode', icon: '🔀' },
+      { id: 'templates', label: 'Task Templates', icon: 'clipboard' },
+      { id: 'task-config', label: 'Task Configuration', icon: 'sliders' },
+      { id: 'engine', label: 'Assignment Engine', icon: 'cpu' },
+      { id: 'assignment-mode', label: 'Assignment Mode', icon: 'shuffle' },
       { group: 'Reports & Analytics' },
-      { id: 'unified', label: 'Unified Operations', icon: '📊' },
-      { id: 'workforce-analytics', label: 'Workforce Analytics', icon: '📈' },
-      { id: 'inventory-analytics', label: 'Inventory Analytics', icon: '📦' }
+      { id: 'unified', label: 'Unified Operations', icon: 'chart' },
+      { id: 'workforce-analytics', label: 'Workforce Analytics', icon: 'trending' },
+      { id: 'inventory-analytics', label: 'Inventory Analytics', icon: 'package' }
     ],
     staffmanager: [
-      { id: 'dashboard', label: 'Dashboard', icon: '🏠' },
+      { id: 'dashboard', label: 'Dashboard', icon: 'home' },
       { group: 'Workforce' },
-      { id: 'employees', label: 'Employee Management', icon: '👤' },
-      { id: 'competencies', label: 'Competencies', icon: '🎓' },
-      { id: 'shifts', label: 'Shift Schedule', icon: '🕒' },
-      { id: 'attendance', label: 'Attendance & Availability', icon: '✅' },
+      { id: 'employees', label: 'Employee Management', icon: 'user' },
+      { id: 'competencies', label: 'Competencies', icon: 'graduation' },
+      { id: 'shifts', label: 'Shift Schedule', icon: 'clock' },
+      { id: 'attendance', label: 'Attendance & Availability', icon: 'checkCircle' },
       { group: 'Validation' },
-      { id: 'competency-verification', label: 'Competency Verification', icon: '🔎' },
-      { id: 'availability-validation', label: 'Availability Validation', icon: '📅' },
-      { id: 'workload-evaluation', label: 'Workload Evaluation', icon: '⚖️' },
+      { id: 'competency-verification', label: 'Competency Verification', icon: 'search' },
+      { id: 'availability-validation', label: 'Availability Validation', icon: 'calendar' },
+      { id: 'workload-evaluation', label: 'Workload Evaluation', icon: 'scale' },
       { group: 'Insights' },
-      { id: 'workforce-analytics', label: 'Workforce Analytics', icon: '📈' },
-      { id: 'assignment-mode', label: 'Engine Settings', icon: '🔀' }
+      { id: 'workforce-analytics', label: 'Workforce Analytics', icon: 'trending' },
+      { id: 'assignment-mode', label: 'Engine Settings', icon: 'shuffle' }
     ],
     receptionist: [
-      { id: 'dashboard', label: 'Dashboard', icon: '🏠' },
-      { id: 'checkin', label: 'Guest Check-In', icon: '🛎️' },
-      { id: 'checkout', label: 'Guest Check-Out', icon: '🚪' },
-      { id: 'service-requests', label: 'Service Requests', icon: '🔧' },
-      { id: 'generated-tasks', label: 'Generated Tasks', icon: '📝' },
-      { id: 'room-status', label: 'Room Status', icon: '🛏️' },
-      { id: 'guest-history', label: 'Guest History', icon: '🕘' }
+      { id: 'dashboard', label: 'Dashboard', icon: 'home' },
+      { id: 'checkin', label: 'Guest Check-In', icon: 'login' },
+      { id: 'checkout', label: 'Guest Check-Out', icon: 'door' },
+      { id: 'service-requests', label: 'Service Requests', icon: 'wrench' },
+      { id: 'generated-tasks', label: 'Generated Tasks', icon: 'file' },
+      { id: 'room-status', label: 'Room Status', icon: 'bed' },
+      { id: 'guest-history', label: 'Guest History', icon: 'history' }
     ],
     floorsupervisor: [
-      { id: 'dashboard', label: 'Dashboard', icon: '🏠' },
+      { id: 'dashboard', label: 'Dashboard', icon: 'home' },
       { group: 'Tasks' },
-      { id: 'task-monitoring', label: 'Task Monitoring', icon: '📋', also: ['task-details', 'task-completion'] },
-      { id: 'task-creation', label: 'Task Creation', icon: '➕' },
-      { id: 'task-assignment', label: 'Task Assignment', icon: '🎯', also: ['staff-recommendation'] },
-      { id: 'deadline-monitoring', label: 'Deadline Monitoring', icon: '⏰' },
-      { id: 'task-escalation', label: 'Task Escalation', icon: '🚨' },
-      { id: 'priority-escalation', label: 'Priority Escalation', icon: '⬆️' },
-      { id: 'task-reassignment', label: 'Task Reassignment', icon: '🔁' },
+      { id: 'task-monitoring', label: 'Task Monitoring', icon: 'clipboard', also: ['task-details', 'task-completion'] },
+      { id: 'task-creation', label: 'Task Creation', icon: 'plusCircle' },
+      { id: 'task-assignment', label: 'Task Assignment', icon: 'target', also: ['staff-recommendation'] },
+      { id: 'deadline-monitoring', label: 'Deadline Monitoring', icon: 'alarm' },
+      { id: 'task-escalation', label: 'Task Escalation', icon: 'alertCircle' },
+      { id: 'priority-escalation', label: 'Priority Escalation', icon: 'arrowUp' },
+      { id: 'task-reassignment', label: 'Task Reassignment', icon: 'repeat' },
       { group: 'Staff' },
-      { id: 'shift-availability', label: 'Shift Availability', icon: '🕒' },
-      { id: 'shift-guardrail', label: 'Shift-End Guardrail', icon: '🛑' },
-      { id: 'assignment-exclusions', label: 'Assignment Exclusions', icon: '🚫' },
+      { id: 'shift-availability', label: 'Shift Availability', icon: 'clock' },
+      { id: 'shift-guardrail', label: 'Shift-End Guardrail', icon: 'stop' },
+      { id: 'assignment-exclusions', label: 'Assignment Exclusions', icon: 'ban' },
       { group: 'Rooms & Resources' },
-      { id: 'room-inspection', label: 'Room Inspection', icon: '🔍', also: ['damage-report', 'resource-shortage', 'maintenance-issue'] },
-      { id: 'inventory-requests', label: 'Inventory Requests', icon: '📦' }
+      { id: 'room-inspection', label: 'Room Inspection', icon: 'search', also: ['damage-report', 'resource-shortage', 'maintenance-issue'] },
+      { id: 'inventory-requests', label: 'Inventory Requests', icon: 'package' }
     ],
     inventorymanager: [
-      { id: 'dashboard', label: 'Dashboard', icon: '🏠' },
+      { id: 'dashboard', label: 'Dashboard', icon: 'home' },
       { group: 'Inventory' },
-      { id: 'hotel-inventory', label: 'Inventory Overview', icon: '🏨' },
-      { id: 'floor-inventory', label: 'Floor Inventory', icon: '🏢' },
-      { id: 'inventory-sync', label: 'Hotel Inventory Sync', icon: '🔄' },
-      { id: 'low-stock', label: 'Low Stock Alerts', icon: '⚠️' },
+      { id: 'hotel-inventory', label: 'Inventory Overview', icon: 'building' },
+      { id: 'floor-inventory', label: 'Floor Inventory', icon: 'layers' },
+      { id: 'inventory-sync', label: 'Hotel Inventory Sync', icon: 'refresh' },
+      { id: 'low-stock', label: 'Low Stock Alerts', icon: 'alert' },
       { group: 'Allocation & Requests' },
-      { id: 'resource-allocation', label: 'Resource Allocation', icon: '📤' },
-      { id: 'allocation-history', label: 'Allocation History', icon: '🗂️' },
-      { id: 'requests', label: 'Requests', icon: '📥' },
-      { id: 'replenishment', label: 'Replenishment', icon: '🛒' },
-      { id: 'fulfillment', label: 'Fulfillment Tracking', icon: '🚚' },
-      { id: 'assignment-integration', label: 'Assignment Integration', icon: '🔗' },
-      { id: 'inventory-analytics', label: 'Inventory Analytics', icon: '📊' }
+      { id: 'resource-allocation', label: 'Resource Allocation', icon: 'upload' },
+      { id: 'allocation-history', label: 'Allocation History', icon: 'folder' },
+      { id: 'requests', label: 'Requests', icon: 'inbox' },
+      { id: 'replenishment', label: 'Replenishment', icon: 'cart' },
+      { id: 'fulfillment', label: 'Fulfillment Tracking', icon: 'truck' },
+      { id: 'assignment-integration', label: 'Assignment Integration', icon: 'link' },
+      { id: 'inventory-analytics', label: 'Inventory Analytics', icon: 'chart' }
     ],
     controlroom: [
-      { id: 'dashboard', label: 'Dashboard', icon: '🏠' },
-      { id: 'energy-entry', label: 'Energy Entry', icon: '⚡' },
-      { id: 'energy-monitoring', label: 'Consumption Monitoring', icon: '📉' },
-      { id: 'maintenance-requests', label: 'Maintenance Requests', icon: '🛠️' },
-      { id: 'maintenance-tracking', label: 'Maintenance Tracking', icon: '🧰' }
+      { id: 'dashboard', label: 'Dashboard', icon: 'home' },
+      { id: 'energy-entry', label: 'Energy Entry', icon: 'zap' },
+      { id: 'energy-monitoring', label: 'Consumption Monitoring', icon: 'trendingDown' },
+      { id: 'maintenance-requests', label: 'Maintenance Requests', icon: 'wrench' },
+      { id: 'maintenance-tracking', label: 'Maintenance Tracking', icon: 'briefcase' }
     ]
   };
 
@@ -116,17 +116,18 @@ const Nav = (function () {
     const pid = id && id !== 'login' ? id : 'dashboard';
     const page = Pages[pid];
     const crumbTitle = page ? page.title : 'Not Found';
-    app.innerHTML = `<div class="app-shell">${Header.render(s)}<div class="app-body">${Sidebar.render(s.role, pid)}
-      <main class="main"><nav class="breadcrumbs"><a href="#/dashboard">Dashboard</a>${pid === 'dashboard' ? '' : ' › <b>' + UI.esc(crumbTitle) + '</b>'}</nav><div id="page"></div></main></div>${Footer.render()}</div>`;
+    UI.setCrumb(pid === 'dashboard' ? '' : crumbTitle);
+    app.innerHTML = `<div class="app-shell">${Sidebar.render(s.role, pid)}<div class="app-main">${Header.render(s)}
+      <main class="main"><div id="page"></div></main>${Footer.render()}</div></div>`;
     Header.bind(app);
     const el = app.querySelector('#page');
     window.scrollTo(0, 0);
-    if (!page) { el.innerHTML = `<div class="denied"><div class="big">🧭</div><h1>PAGE NOT FOUND</h1><p class="muted">The page you requested does not exist.</p>${UI.go('Back to Dashboard', 'dashboard', '', 'btn-primary')}</div>`; return; }
+    if (!page) { el.innerHTML = `<div class="denied"><div class="big">${Icon.svg('compass', 44)}</div><h1>Page not found</h1><p class="muted">The page you requested does not exist.</p>${UI.go('Back to Dashboard', 'dashboard', '', 'btn-primary')}</div>`; return; }
     if (!page.roles.includes('*') && !page.roles.includes(s.role)) {
-      el.innerHTML = `<div class="denied"><div class="big">⛔</div><h1>ACCESS DENIED</h1><p class="muted">Your role (<b>${UI.esc(s.label)}</b>) is not authorized to view <b>${UI.esc(page.title)}</b>.</p>${UI.go('Back to Dashboard', 'dashboard', '', 'btn-primary')}</div>`;
+      el.innerHTML = `<div class="denied"><div class="big">${Icon.svg('lock', 44)}</div><h1>Access denied</h1><p class="muted">Your role (<b>${UI.esc(s.label)}</b>) is not authorized to view <b>${UI.esc(page.title)}</b>.</p>${UI.go('Back to Dashboard', 'dashboard', '', 'btn-primary')}</div>`;
       return;
     }
-    try { page.render(el, params); }
+    try { page.render(el, params); UI.decorate(el); }
     catch (err) { console.error(err); el.innerHTML = UI.alert('Something went wrong rendering this page: ' + UI.esc(err.message), 'error'); }
   }
 

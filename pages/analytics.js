@@ -7,15 +7,15 @@
     const cnt = (arr, k, v) => arr.filter(x => x[k] === v).length;
     const occ = cnt(store.rooms, 'status', 'Occupied');
     el.innerHTML = pageHeader('Unified Operations Dashboard', 'Workforce, inventory, energy and maintenance in one view') +
-      kpis([{ label: 'Occupancy', value: Math.round(occ / store.rooms.length * 100) + '%', sub: occ + ' of ' + store.rooms.length + ' rooms', tone: 'info', icon: '🏨' },
-        { label: 'Staff Present', value: cnt(E, 'attendance', 'Present') + '/' + E.length, tone: 'success', icon: '👥', go: 'workforce-analytics' },
-        { label: 'Open Tasks', value: T.filter(t => t.status !== 'Completed').length, tone: 'warning', icon: '📋' }, { label: 'Unassigned Tasks', value: cnt(T, 'status', 'Unassigned'), tone: 'danger', icon: '🎯' },
-        { label: 'Low Stock Items', value: store.inventory.filter(i => store.invStatus(i) !== 'Available').length, tone: 'warning', icon: '📦', go: 'inventory-analytics' },
-        { label: 'Open Maintenance', value: store.maintenanceRequests.filter(m => m.status !== 'Resolved').length, tone: 'danger', icon: '🛠️' }, { label: 'Rooms Above Threshold', value: store.energyReadings.filter(r => r.status !== 'Normal').length, tone: 'gold', icon: '⚡' }]) +
+      kpis([{ label: 'Occupancy', value: Math.round(occ / store.rooms.length * 100) + '%', sub: occ + ' of ' + store.rooms.length + ' rooms', tone: 'info', icon: 'building' },
+        { label: 'Staff Present', value: cnt(E, 'attendance', 'Present') + '/' + E.length, tone: 'success', icon: 'users', go: 'workforce-analytics' },
+        { label: 'Open Tasks', value: T.filter(t => t.status !== 'Completed').length, tone: 'warning', icon: 'clipboard' }, { label: 'Unassigned Tasks', value: cnt(T, 'status', 'Unassigned'), tone: 'danger', icon: 'target' },
+        { label: 'Low Stock Items', value: store.inventory.filter(i => store.invStatus(i) !== 'Available').length, tone: 'warning', icon: 'package', go: 'inventory-analytics' },
+        { label: 'Open Maintenance', value: store.maintenanceRequests.filter(m => m.status !== 'Resolved').length, tone: 'danger', icon: 'wrench' }, { label: 'Rooms Above Threshold', value: store.energyReadings.filter(r => r.status !== 'Normal').length, tone: 'gold', icon: 'zap' }]) +
       '<div class="grid-2">' + panel('Tasks by Status', UI.bars(['Unassigned', 'Assigned', 'In Progress', 'On Hold', 'Escalated', 'Completed'].map(s => ({ label: s, value: cnt(T, 'status', s), tone: { Unassigned: 'warning', Escalated: 'danger', Completed: 'success', 'In Progress': 'info' }[s] })))) +
       panel('Room Status', UI.donut(['Available', 'Occupied', 'Cleaning', 'Maintenance', 'Inspection Pending'].map(s => ({ label: s, value: cnt(store.rooms, 'status', s) })), 'Rooms')) +
-      panel('Inventory Health', UI.donut(['Available', 'Low Stock', 'Critical'].map((s, i) => ({ label: s, value: store.inventory.filter(x => store.invStatus(x) === s).length, color: ['#1e8e5a', '#e0a21a', '#c9372c'][i] })), 'Items')) +
-      panel('Energy Status', UI.donut(['Normal', 'Warning', 'Critical'].map((s, i) => ({ label: s, value: cnt(store.energyReadings, 'status', s), color: ['#1e8e5a', '#e0a21a', '#c9372c'][i] })), 'Readings')) + '</div>' +
+      panel('Inventory Health', UI.donut(['Available', 'Low Stock', 'Critical'].map((s, i) => ({ label: s, value: store.inventory.filter(x => store.invStatus(x) === s).length, color: ['#3D6B53', '#C29A4B', '#5C1F2E'][i] })), 'Items')) +
+      panel('Energy Status', UI.donut(['Normal', 'Warning', 'Critical'].map((s, i) => ({ label: s, value: cnt(store.energyReadings, 'status', s), color: ['#3D6B53', '#C29A4B', '#5C1F2E'][i] })), 'Readings')) + '</div>' +
       '<div class="grid-2">' + panel('Workforce Availability', UI.bars(['Available', 'Occupied', 'Unavailable'].map(s => ({ label: s, value: cnt(E, 'availability', s), tone: { Available: 'success', Occupied: 'info', Unavailable: 'danger' }[s] })))) +
       panel('Operational Alerts', store.notifications.slice(0, 6).map(n => `<div class="notif-item">${esc(n.msg)}<small>${esc(n.time)}</small></div>`).join('')) + '</div>' +
       panel('Recent Tasks', `<table class="mini-table"><thead><tr><th>Task</th><th>Room</th><th>Assigned</th><th>Priority</th><th>Status</th></tr></thead><tbody>${T.slice(0, 8).map(t => `<tr><td>${esc(t.id)} ${esc(t.name)}</td><td>${t.room}</td><td>${esc(t.assignedTo || '—')}</td><td>${badge(t.priority)}</td><td>${badge(t.status)}</td></tr>`).join('')}</tbody></table>`);

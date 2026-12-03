@@ -11,9 +11,9 @@
     const checkedOutToday = store.occupancy.filter(b => b.status === 'Checked-Out' && b.checkOut === today).length + 1;
     const pending = store.serviceRequests.filter(s => ['New', 'Assigned', 'In Progress'].includes(s.status)).length;
     el.innerHTML = pageHeader('Receptionist Dashboard', 'Front-desk overview') +
-      kpis([{ label: 'Checked-In Today', value: checkedInToday, icon: '🛎️', tone: 'info', go: 'checkin' }, { label: 'Checked-Out Today', value: checkedOutToday, icon: '🚪', go: 'checkout' },
-        { label: 'Active Guests', value: activeBookings().length, icon: '👥', tone: 'success', go: 'guest-history' }, { label: 'Available Rooms', value: store.rooms.filter(r => r.status === 'Available').length, icon: '🛏️', tone: 'success', go: 'room-status' },
-        { label: 'Occupied Rooms', value: store.rooms.filter(r => r.status === 'Occupied').length, icon: '🔑', tone: 'gold', go: 'room-status' }, { label: 'Pending Requests', value: pending, icon: '🔧', tone: 'warning', go: 'service-requests' }]) +
+      kpis([{ label: 'Checked-In Today', value: checkedInToday, icon: 'login', tone: 'info', go: 'checkin' }, { label: 'Checked-Out Today', value: checkedOutToday, icon: 'door', go: 'checkout' },
+        { label: 'Active Guests', value: activeBookings().length, icon: 'users', tone: 'success', go: 'guest-history' }, { label: 'Available Rooms', value: store.rooms.filter(r => r.status === 'Available').length, icon: 'bed', tone: 'success', go: 'room-status' },
+        { label: 'Occupied Rooms', value: store.rooms.filter(r => r.status === 'Occupied').length, icon: 'key', tone: 'gold', go: 'room-status' }, { label: 'Pending Requests', value: pending, icon: 'wrench', tone: 'warning', go: 'service-requests' }]) +
       '<div class="grid-2"><div>' + panel('Quick Actions', `<div class="quick-actions">${UI.go('New Check-In', 'checkin')}${UI.go('New Check-Out', 'checkout')}${UI.go('Create Service Request', 'service-requests')}${UI.go('Search Guest', 'guest-history')}${UI.go('Generated Tasks', 'generated-tasks')}${UI.go('Room Status', 'room-status')}</div>`) +
       panel('Recent Activities', `<table class="mini-table"><thead><tr><th>Time</th><th>Guest Name</th><th>Action</th><th>Room No.</th></tr></thead><tbody>${store.activities.slice(0, 6).map(a => `<tr><td>${esc(a.time)}</td><td>${esc(a.guest)}</td><td>${esc(a.action)}</td><td>${esc(a.room)}</td></tr>`).join('')}</tbody></table>`) +
       '</div><div>' + panel('Recent Requests', `<table class="mini-table"><thead><tr><th>Request ID</th><th>Room No.</th><th>Type</th><th>Status</th></tr></thead><tbody>${store.serviceRequests.slice(0, 7).map(s => `<tr><td>${esc(s.id)}</td><td>${esc(s.room)}</td><td>${esc(s.category)}</td><td>${badge(s.status)}</td></tr>`).join('')}</tbody></table>`, UI.go('View all', 'service-requests', '', 'btn-outline btn-sm')) + '</div></div>';
@@ -41,7 +41,7 @@
         store.occupancy.unshift(b); store.activities.unshift({ time: hhmm(), guest: v.guest, action: 'Check-In', room: room.number });
         store.notify(`${v.guest} checked in to room ${room.number}`); store.save();
         Toast.success('Guest checked in successfully');
-        el.querySelector('#msg').innerHTML = `<div class="alert alert-success">✔ <b>${esc(v.guest)}</b> checked in to room <b>${room.number}</b> (Booking ${b.id}). Room occupancy has been updated.<span class="spacer"></span>${UI.go('View Room Status', 'room-status', 'q=' + room.number, 'btn-outline btn-sm')}</div>`;
+        el.querySelector('#msg').innerHTML = `<div class="alert alert-success"><b>${esc(v.guest)}</b> checked in to room <b>${room.number}</b> (Booking ${b.id}). Room occupancy has been updated.<span class="spacer"></span>${UI.go('View Room Status', 'room-status', 'q=' + room.number, 'btn-outline btn-sm')}</div>`;
         f.reset(); f.setValue('checkIn', store.today()); f.setOptions('roomNumber', availRooms(), '', 'Select available room');
       }
     });
@@ -72,7 +72,7 @@
         }
         store.activities.unshift({ time: hhmm(), guest: b.guest, action: 'Check-Out', room: b.room }); store.notify(`${b.guest} checked out of room ${b.room}`); store.save();
         Toast.success('Guest checked out successfully'); detail.innerHTML = '';
-        msg.innerHTML = `<div class="alert alert-success">✔ ${esc(b.guest)} checked out of room ${b.room}.${taskMsg}<span class="spacer"></span>${UI.go('View Generated Tasks', 'generated-tasks', '', 'btn-outline btn-sm')}</div>`;
+        msg.innerHTML = `<div class="alert alert-success">${esc(b.guest)} checked out of room ${b.room}.${taskMsg}<span class="spacer"></span>${UI.go('View Generated Tasks', 'generated-tasks', '', 'btn-outline btn-sm')}</div>`;
         dt.refresh();
       };
     }
@@ -103,7 +103,7 @@
         store.addHistory(t, 'Task generated from service request ' + sr.id); store.tasks.unshift(t);
         store.activities.unshift({ time: hhmm(), guest: v.guest, action: 'Service Request', room: v.room }); store.notify(`Service request ${sr.id} raised for room ${v.room}`); store.save();
         Toast.success('Request submitted successfully');
-        el.querySelector('#msg').innerHTML = `<div class="alert alert-success">✔ Request <b>${sr.id}</b> submitted and task <b>${t.id}</b> generated.<span class="spacer"></span>${UI.go('View Generated Tasks', 'generated-tasks', '', 'btn-outline btn-sm')}</div>`;
+        el.querySelector('#msg').innerHTML = `<div class="alert alert-success">Request <b>${sr.id}</b> submitted and task <b>${t.id}</b> generated.<span class="spacer"></span>${UI.go('View Generated Tasks', 'generated-tasks', '', 'btn-outline btn-sm')}</div>`;
         f.reset(); dt.refresh();
       }
     });
@@ -118,7 +118,7 @@
   Nav.register('generated-tasks', 'Generated Tasks', R, el => {
     const gen = () => store.tasks.filter(t => ['Check-Out', 'Service Request'].includes(t.source));
     el.innerHTML = pageHeader('Generated Tasks Dashboard', 'Tasks created automatically from check-outs and guest service requests') +
-      kpis([{ label: 'Total Generated', value: gen().length, icon: '📝' }, { label: 'Awaiting Assignment', value: gen().filter(t => t.status === 'Unassigned').length, tone: 'warning', icon: '⏳' }, { label: 'In Progress', value: gen().filter(t => ['Assigned', 'In Progress'].includes(t.status)).length, tone: 'info', icon: '🔄' }, { label: 'Completed', value: gen().filter(t => t.status === 'Completed').length, tone: 'success', icon: '✅' }]) + '<div id="tbl"></div>';
+      kpis([{ label: 'Total Generated', value: gen().length, icon: 'file' }, { label: 'Awaiting Assignment', value: gen().filter(t => t.status === 'Unassigned').length, tone: 'warning', icon: 'hourglass' }, { label: 'In Progress', value: gen().filter(t => ['Assigned', 'In Progress'].includes(t.status)).length, tone: 'info', icon: 'refresh' }, { label: 'Completed', value: gen().filter(t => t.status === 'Completed').length, tone: 'success', icon: 'checkCircle' }]) + '<div id="tbl"></div>';
     UI.dataTable(el.querySelector('#tbl'), {
       rows: gen, pageSize: 8, search: { placeholder: 'Search task, room', keys: ['id', 'name', 'room', 'assignedTo'] },
       filters: [{ key: 'source', label: 'Source', options: ['Check-Out', 'Service Request'], all: 'All Sources' }, { key: 'status', label: 'Status', options: ['Unassigned', 'Assigned', 'In Progress', 'On Hold', 'Escalated', 'Completed'], all: 'All Status' }],

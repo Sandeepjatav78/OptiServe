@@ -27,12 +27,18 @@ const Auth = (function () {
     el.innerHTML = `
       <div class="login-wrap">
         <div class="login-hero">
-          <div class="brand"><span class="logo">O</span><div>OptiServe Hospitality<small>Smart Hospitality Operations Platform</small></div></div>
-          <h1>Right People + Right Resources + Right Time</h1>
-          <div class="tag">Run every shift, stock room and kilowatt with confidence.</div>
-          <ul><li>Workforce optimization &amp; task assignment</li><li>Inventory tracking &amp; replenishment</li><li>Energy monitoring &amp; maintenance coordination</li><li>Unified operational analytics</li></ul>
+          <div class="login-brand">${Icon.logo(44)}<span>OptiServe</span></div>
+          <h1>Right People.<br>Right Resources.<br>Right Time.</h1>
+          <p class="tag">Smart hospitality operations for every shift, store room and kilowatt.</p>
+          <ul>
+            <li>${Icon.svg('users', 18)}Workforce optimization &amp; task assignment</li>
+            <li>${Icon.svg('package', 18)}Inventory tracking &amp; replenishment</li>
+            <li>${Icon.svg('zap', 18)}Energy monitoring &amp; maintenance</li>
+            <li>${Icon.svg('chart', 18)}Unified operational analytics</li>
+          </ul>
         </div>
         <div class="login-side"><div class="login-card">
+          <div class="login-card-brand">${Icon.logo(40)}<span>OptiServe</span></div>
           <h2>Welcome back</h2><p class="muted" style="margin:0 0 18px">Sign in to your OptiServe workspace</p>
           <div id="loginMsg"></div>
           <form id="loginForm" class="form-grid cols-1" novalidate>

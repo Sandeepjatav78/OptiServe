@@ -43,10 +43,10 @@
   Dashboards.floorsupervisor = el => {
     const c = s => T().filter(t => t.status === s).length;
     el.innerHTML = pageHeader('Floor Supervisor Dashboard', 'Operations overview for your floors') +
-      kpis([{ label: 'Open Tasks', value: T().filter(OPEN).length, icon: '📋', go: 'task-monitoring' }, { label: 'Unassigned', value: c('Unassigned'), tone: 'warning', icon: '🎯', go: 'task-assignment' }, { label: 'In Progress', value: c('In Progress'), tone: 'info', icon: '🔄', go: 'task-monitoring' },
-        { label: 'Escalated', value: c('Escalated'), tone: 'danger', icon: '🚨', go: 'priority-escalation' }, { label: 'Rooms to Inspect', value: store.rooms.filter(r => r.status === 'Inspection Pending').length, tone: 'gold', icon: '🔍', go: 'room-inspection' }, { label: 'Available Staff', value: E().filter(e => e.availability === 'Available' && e.attendance === 'Present').length, tone: 'success', icon: '👥', go: 'shift-availability' }]) +
+      kpis([{ label: 'Open Tasks', value: T().filter(OPEN).length, icon: 'clipboard', go: 'task-monitoring' }, { label: 'Unassigned', value: c('Unassigned'), tone: 'warning', icon: 'target', go: 'task-assignment' }, { label: 'In Progress', value: c('In Progress'), tone: 'info', icon: 'refresh', go: 'task-monitoring' },
+        { label: 'Escalated', value: c('Escalated'), tone: 'danger', icon: 'alertCircle', go: 'priority-escalation' }, { label: 'Rooms to Inspect', value: store.rooms.filter(r => r.status === 'Inspection Pending').length, tone: 'gold', icon: 'search', go: 'room-inspection' }, { label: 'Available Staff', value: E().filter(e => e.availability === 'Available' && e.attendance === 'Present').length, tone: 'success', icon: 'users', go: 'shift-availability' }]) +
       UI.flow(['Check-Out', 'Generated Task', 'Assignment', 'Monitoring', 'Completion', 'Room Inspection'], 2) +
-      '<div class="grid-2">' + panel('Tasks needing attention', `<table class="mini-table"><thead><tr><th>Task</th><th>Room</th><th>Status</th><th></th></tr></thead><tbody>${T().filter(t => ['Unassigned', 'Escalated'].includes(t.status)).slice(0, 6).map(t => `<tr><td>${esc(t.id)} ${esc(t.name)}</td><td>${t.room}</td><td>${badge(t.status)}</td><td>${UI.go(t.status === 'Unassigned' ? 'Assign' : 'View', t.status === 'Unassigned' ? 'staff-recommendation' : 'task-details', 'id=' + t.id, 'btn-outline btn-sm')}</td></tr>`).join('') || '<tr><td colspan="4">All clear 🎉</td></tr>'}</tbody></table>`) +
+      '<div class="grid-2">' + panel('Tasks needing attention', `<table class="mini-table"><thead><tr><th>Task</th><th>Room</th><th>Status</th><th></th></tr></thead><tbody>${T().filter(t => ['Unassigned', 'Escalated'].includes(t.status)).slice(0, 6).map(t => `<tr><td>${esc(t.id)} ${esc(t.name)}</td><td>${t.room}</td><td>${badge(t.status)}</td><td>${UI.go(t.status === 'Unassigned' ? 'Assign' : 'View', t.status === 'Unassigned' ? 'staff-recommendation' : 'task-details', 'id=' + t.id, 'btn-outline btn-sm')}</td></tr>`).join('') || '<tr><td colspan="4">All clear</td></tr>'}</tbody></table>`) +
       panel('Quick Actions', `<div class="quick-actions">${UI.go('Create Task', 'task-creation')}${UI.go('Room Inspection', 'room-inspection')}${UI.go('Deadline Monitoring', 'deadline-monitoring')}${UI.go('Inventory Requests', 'inventory-requests')}</div>`) + '</div>';
   };
 
@@ -120,7 +120,7 @@
       onSubmit: (v, f) => {
         const t = { id: store.nextId('TSK', T(), 3), name: v.name, category: v.category, room: +v.room, priority: v.priority, status: 'Unassigned', assignedTo: '', due: v.due + ' ' + v.time, created: store.stamp(), source: 'Manual', description: v.description, deadlineState: 'On Track', history: [] };
         store.addHistory(t, 'Task created by Floor Supervisor'); T().unshift(t); store.notify('Task ' + t.id + ' created'); store.save(); Toast.success('Task created successfully');
-        el.querySelector('#msg').innerHTML = `<div class="alert alert-success">✔ Task <b>${t.id}</b> created.<span class="spacer"></span>${UI.go('Assign Now', 'staff-recommendation', 'id=' + t.id, 'btn-primary btn-sm')}${UI.go('Open in Task Monitoring', 'task-monitoring', 'q=' + t.id, 'btn-outline btn-sm')}</div>`;
+        el.querySelector('#msg').innerHTML = `<div class="alert alert-success">Task <b>${t.id}</b> created.<span class="spacer"></span>${UI.go('Assign Now', 'staff-recommendation', 'id=' + t.id, 'btn-primary btn-sm')}${UI.go('Open in Task Monitoring', 'task-monitoring', 'q=' + t.id, 'btn-outline btn-sm')}</div>`;
         f.reset(); rt.refresh();
       }
     });
@@ -144,7 +144,7 @@
   Nav.register('task-details', 'Task Details', FS, (el, p) => {
     const t = taskById(p.id);
     if (!t) { el.innerHTML = pageHeader('Task Details') + UI.alert('Task not found. Choose one from Task Monitoring.', 'warning') + UI.go('Go to Task Monitoring', 'task-monitoring', '', 'btn-primary'); return; }
-    el.innerHTML = pageHeader(`Task ${t.id} – ${t.name}`, 'Task details, history and actions', UI.go('← Back', 'task-monitoring')) + UI.flow(['Generated', 'Assigned', 'In Progress', 'Completed', 'Room Inspection'], ['Unassigned', 'Escalated'].includes(t.status) ? 0 : t.status === 'Assigned' || t.status === 'On Hold' ? 1 : t.status === 'In Progress' ? 2 : 4) +
+    el.innerHTML = pageHeader(`Task ${t.id} – ${t.name}`, 'Task details, history and actions', UI.go('Back', 'task-monitoring')) + UI.flow(['Generated', 'Assigned', 'In Progress', 'Completed', 'Room Inspection'], ['Unassigned', 'Escalated'].includes(t.status) ? 0 : t.status === 'Assigned' || t.status === 'On Hold' ? 1 : t.status === 'In Progress' ? 2 : 4) +
       '<div class="grid-2">' + panel('Details', UI.kv({ 'Task ID': t.id, 'Task Name': esc(t.name), Category: t.category, Room: t.room, Priority: badge(t.priority), Status: badge(t.status), 'Assigned To': esc(t.assignedTo || 'Not assigned'), Source: t.source, Due: UI.fmtDate(t.due), Created: UI.fmtDate(t.created), Description: esc(t.description) })) +
       panel('History', `<ul class="timeline">${(t.history || []).slice().reverse().map(h => `<li>${esc(h.text)}<small>${esc(h.time)}</small></li>`).join('')}</ul>`) + '</div>' +
       panel('Actions', `<div class="row">${t.status !== 'Completed' ? '<button class="btn btn-primary" id="st">Update Status</button><button class="btn btn-outline" id="cp">Mark Complete</button><button class="btn btn-danger-outline" id="es">Escalate</button>' : ''}
@@ -160,7 +160,7 @@
       el.innerHTML = pageHeader('Task Completion') + (t ? UI.alert(`Task ${t.id} is already completed.`, 'success') + UI.go('Proceed to Room Inspection', 'room-inspection', `room=${t.room}&task=${t.id}`, 'btn-primary') : UI.alert('Select a task from Task Monitoring to complete it.', 'warning') + UI.go('Go to Task Monitoring', 'task-monitoring', '', 'btn-primary'));
       return;
     }
-    el.innerHTML = pageHeader(`Complete Task ${t.id}`, `${t.name} · Room ${t.room}`, UI.go('← Back to details', 'task-details', 'id=' + t.id)) + UI.flow(['Status Update', 'Completion', 'Room Inspection'], 1) + '<div id="msg"></div>' + panel('Completion Checklist', '<div id="f"></div>');
+    el.innerHTML = pageHeader(`Complete Task ${t.id}`, `${t.name} · Room ${t.room}`, UI.go('Back to details', 'task-details', 'id=' + t.id)) + UI.flow(['Status Update', 'Completion', 'Room Inspection'], 1) + '<div id="msg"></div>' + panel('Completion Checklist', '<div id="f"></div>');
     UI.form(el.querySelector('#f'), {
       submitText: 'Mark as Completed', cancelText: 'Cancel', onCancel: () => Nav.go('task-details', { id: t.id }), initial: { remarks: p.remarks || '' },
       fields: [{ name: 'checks', label: 'Checklist (all items required)', type: 'checkboxes', vertical: true, options: ['Task work finished', 'Area cleaned and tidy', 'Amenities / supplies replenished', 'No outstanding issues'], validate: v => (v.length < 4 ? 'Please tick every checklist item' : '') }, { name: 'remarks', label: 'Completion Remarks', type: 'textarea', optional: true }],
@@ -171,7 +171,7 @@
         if (needInspect) room.status = 'Inspection Pending';
         store.notify(`Task ${t.id} completed`); store.save(); Toast.success('Task completed successfully');
         el.querySelector('#f').innerHTML = '';
-        el.querySelector('#msg').innerHTML = `<div class="alert alert-success">✔ Task ${t.id} marked completed.${needInspect ? ` Room ${t.room} is now <b>Inspection Pending</b>.` : ''}<span class="spacer"></span>${UI.go('Proceed to Room Inspection', 'room-inspection', `room=${t.room}&task=${t.id}`, 'btn-primary btn-sm')}${UI.go('Back to Monitoring', 'task-monitoring', '', 'btn-outline btn-sm')}</div>`;
+        el.querySelector('#msg').innerHTML = `<div class="alert alert-success">Task ${t.id} marked completed.${needInspect ? ` Room ${t.room} is now <b>Inspection Pending</b>.` : ''}<span class="spacer"></span>${UI.go('Proceed to Room Inspection', 'room-inspection', `room=${t.room}&task=${t.id}`, 'btn-primary btn-sm')}${UI.go('Back to Monitoring', 'task-monitoring', '', 'btn-outline btn-sm')}</div>`;
       }
     });
   });
@@ -199,7 +199,7 @@
         const t = taskById(v.task);
         store.escalations.unshift({ id: store.nextId('ESC', store.escalations, 3), taskId: t.id, issue: v.issue, reason: v.reason, priority: v.priority, date: store.stamp(), status: 'Open' });
         t.status = 'Escalated'; t.priority = v.priority; store.addHistory(t, `Escalated (${v.issue}) – priority ${v.priority}`); store.notify(`Task ${t.id} escalated`); store.save(); Toast.success('Task escalated successfully');
-        el.querySelector('#msg').innerHTML = `<div class="alert alert-success">✔ ${t.id} escalated.<span class="spacer"></span>${UI.go('Open Priority Escalation', 'priority-escalation', '', 'btn-outline btn-sm')}${UI.go('Reassign', 'task-reassignment', 'id=' + t.id, 'btn-outline btn-sm')}</div>`; f.reset(); dt.refresh();
+        el.querySelector('#msg').innerHTML = `<div class="alert alert-success">${t.id} escalated.<span class="spacer"></span>${UI.go('Open Priority Escalation', 'priority-escalation', '', 'btn-outline btn-sm')}${UI.go('Reassign', 'task-reassignment', 'id=' + t.id, 'btn-outline btn-sm')}</div>`; f.reset(); dt.refresh();
       }
     });
     const dt = UI.dataTable(el.querySelector('#tbl'), { rows: () => store.escalations, pageSize: 5, columns: [{ key: 'id', label: 'ID' }, { key: 'taskId', label: 'Task' }, { key: 'issue', label: 'Issue' }, { key: 'priority', label: 'Priority', render: r => badge(r.priority) }, { key: 'date', label: 'Raised', render: r => UI.fmtDate(r.date) }, { key: 'status', label: 'Status', render: r => badge(r.status) }] });
@@ -245,7 +245,7 @@
         if (t.assignedTo === v.to) { f.showError('to', 'Select a different employee'); return; }
         const old = t.assignedTo; t.assignedTo = v.to; t.status = 'Assigned'; store.addHistory(t, `Reassigned from ${old} to ${v.to} – ${v.reason}`);
         store.assignments.push({ id: store.nextId('ASG', store.assignments, 3), taskId: t.id, employee: v.to, assignedOn: store.stamp() }); store.notify(`Task ${t.id} reassigned to ${v.to}`); store.save(); Toast.success('Task reassigned successfully');
-        el.querySelector('#msg').innerHTML = `<div class="alert alert-success">✔ ${t.id} moved from ${esc(old)} to ${esc(v.to)}.<span class="spacer"></span>${UI.go('View Task', 'task-details', 'id=' + t.id, 'btn-outline btn-sm')}</div>`; f.reset();
+        el.querySelector('#msg').innerHTML = `<div class="alert alert-success">${t.id} moved from ${esc(old)} to ${esc(v.to)}.<span class="spacer"></span>${UI.go('View Task', 'task-details', 'id=' + t.id, 'btn-outline btn-sm')}</div>`; f.reset();
       }
     });
     const f = el.querySelector('select[name="task"]'); if (p.id && f) { const c = el.querySelector('input[name="current"]'); c.value = (taskById(p.id) || {}).assignedTo || ''; }
@@ -279,7 +279,7 @@
         store.inspections.unshift(insp);
         if (room.status === 'Inspection Pending' || room.status === 'Cleaning') room.status = v.findings.includes('Maintenance Issue') || v.findings.includes('Damaged Bedsheet') ? 'Maintenance' : 'Available';
         store.notify(`Room ${room.number} inspected – ${insp.status}`); store.save(); Toast.success('Inspection saved successfully');
-        el.querySelector('#msg').innerHTML = v.findings.length ? `<div class="alert alert-warning">⚠ Inspection <b>${insp.id}</b> found issues in room ${room.number}. Raise follow-up reports:<span class="spacer"></span>${followUps(room.number, insp.id, v.findings)}</div>` : `<div class="alert alert-success">✔ Inspection <b>${insp.id}</b> passed – room ${room.number} is ready (Available).</div>`;
+        el.querySelector('#msg').innerHTML = v.findings.length ? `<div class="alert alert-warning">Inspection <b>${insp.id}</b> found issues in room ${room.number}. Raise follow-up reports:<span class="spacer"></span>${followUps(room.number, insp.id, v.findings)}</div>` : `<div class="alert alert-success">Inspection <b>${insp.id}</b> passed – room ${room.number} is ready (Available).</div>`;
         f.reset(); dt.refresh();
       }
     });
@@ -289,7 +289,7 @@
   const ITEMS = () => store.inventory.map(i => i.name);
   function reportPage(id, title, type, extraFlow) {
     Nav.register(id, title, FS, (el, p) => {
-      el.innerHTML = pageHeader(title, extraFlow.sub, UI.go('← Room Inspection', 'room-inspection')) + UI.flow(['Room Inspection', type, extraFlow.next], 1) + '<div id="msg"></div>' + panel('Report Details', '<div id="f"></div>') + panel('Recent ' + type + ' Reports', '<div id="tbl"></div>');
+      el.innerHTML = pageHeader(title, extraFlow.sub, UI.go('Room Inspection', 'room-inspection')) + UI.flow(['Room Inspection', type, extraFlow.next], 1) + '<div id="msg"></div>' + panel('Report Details', '<div id="f"></div>') + panel('Recent ' + type + ' Reports', '<div id="tbl"></div>');
       const fields = [{ name: 'room', label: 'Room Number', type: 'select', options: UI.roomOptions() }];
       if (type === 'Maintenance Issue') fields.push({ name: 'item', label: 'Issue Category', type: 'select', options: ['Plumbing', 'Electrical', 'HVAC', 'Furniture', 'Lighting', 'Other'] }, { name: 'priority', label: 'Priority', type: 'select', options: ['Low', 'Medium', 'High'] });
       else fields.push({ name: 'item', label: type === 'Damage' ? 'Damaged Resource' : 'Resource Short', type: 'select', options: ITEMS() }, { name: 'qty', label: 'Quantity', type: 'number', rule: 'qty', min: 1 });
@@ -311,7 +311,7 @@
           }
           if (type === 'Damage') extra = `<span class="spacer"></span>${UI.go('Report Shortage for Replacement', 'resource-shortage', `room=${v.room}&item=${encodeURIComponent(v.item)}`, 'btn-outline btn-sm')}`;
           store.notify(`${type} reported for room ${v.room}`); store.save(); Toast.success(type === 'Shortage' ? 'Request submitted successfully' : 'Report submitted successfully');
-          el.querySelector('#msg').innerHTML = `<div class="alert alert-success">✔ Report <b>${rep.id}</b> submitted.${extra}</div>`; f.reset(); dt.refresh();
+          el.querySelector('#msg').innerHTML = `<div class="alert alert-success">Report <b>${rep.id}</b> submitted.${extra}</div>`; f.reset(); dt.refresh();
         }
       });
       const dt = UI.dataTable(el.querySelector('#tbl'), { rows: () => store.reports.filter(r => r.type === type), pageSize: 5, columns: [{ key: 'id', label: 'Report' }, { key: 'room', label: 'Room' }, { key: 'item', label: 'Item' }, { key: 'qty', label: 'Qty' }, { key: 'date', label: 'Date', render: r => UI.fmtDate(r.date) }, { key: 'desc', label: 'Description' }] });

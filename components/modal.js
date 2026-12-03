@@ -5,7 +5,7 @@ const Modal = (function () {
     const root = document.getElementById('modal-root');
     const ov = document.createElement('div');
     ov.className = 'modal-overlay';
-    ov.innerHTML = `<div class="modal ${cfg.size || ''}" role="dialog" aria-modal="true"><div class="modal-head"><h3></h3><button class="modal-x" aria-label="Close">&times;</button></div><div class="modal-body"></div></div>`;
+    ov.innerHTML = `<div class="modal ${cfg.size || ''}" role="dialog" aria-modal="true"><div class="modal-head"><h3></h3><button class="modal-x" aria-label="Close">${Icon.svg('x', 20)}</button></div><div class="modal-body"></div></div>`;
     ov.querySelector('h3').textContent = cfg.title || '';
     const body = ov.querySelector('.modal-body');
     if (cfg.body instanceof Node) body.appendChild(cfg.body); else body.innerHTML = cfg.body || '';
@@ -33,7 +33,7 @@ const Modal = (function () {
   }
   function confirm(cfg) {
     const m = open({ title: cfg.title || 'Please confirm', size: 'sm' });
-    m.body.innerHTML = `<p style="margin:0 0 18px">${cfg.message}</p><div class="form-actions right" style="display:flex;gap:10px;justify-content:flex-end"><button class="btn btn-outline" data-n>Cancel</button><button class="btn ${cfg.danger ? 'btn-danger' : 'btn-primary'}" data-y>${cfg.confirmText || 'Confirm'}</button></div>`;
+    m.body.innerHTML = `<p style="margin:0 0 18px">${cfg.message}</p><div class="form-actions"><button class="btn ${cfg.danger ? 'btn-danger' : 'btn-primary'}" data-y>${cfg.confirmText || 'Confirm'}</button><button class="btn btn-outline" data-n>Cancel</button></div>`;
     m.body.querySelector('[data-n]').onclick = m.close;
     m.body.querySelector('[data-y]').onclick = () => { m.close(); cfg.onConfirm(); };
     return m;

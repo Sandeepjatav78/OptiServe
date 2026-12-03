@@ -60,7 +60,7 @@
 
   Nav.register('account-status', 'Account Status', ['superadmin'], el => {
     el.innerHTML = pageHeader('Account Status Management', 'Activate or deactivate user accounts. Deactivated users cannot log in.') +
-      kpis([{ label: 'Active Accounts', value: store.users.filter(u => u.status === 'Active').length, tone: 'success', icon: '✅' }, { label: 'Inactive Accounts', value: store.users.filter(u => u.status === 'Inactive').length, tone: 'danger', icon: '⛔' }]) + '<div id="tbl"></div>';
+      kpis([{ label: 'Active Accounts', value: store.users.filter(u => u.status === 'Active').length, tone: 'success', icon: 'checkCircle' }, { label: 'Inactive Accounts', value: store.users.filter(u => u.status === 'Inactive').length, tone: 'danger', icon: 'ban' }]) + '<div id="tbl"></div>';
     const dt = UI.dataTable(el.querySelector('#tbl'), {
       rows: () => store.users, pageSize: 8, search: { placeholder: 'Search user', keys: ['name', 'email', 'username'] }, filters: [{ key: 'status', label: 'Status', options: ['Active', 'Inactive'], all: 'All Status' }],
       columns: [{ label: 'S No', render: (r, i) => i }, { key: 'name', label: 'User Name' }, { key: 'username', label: 'Username' }, { key: 'role', label: 'Role' }, { key: 'status', label: 'Current Status', render: r => badge(r.status) },
