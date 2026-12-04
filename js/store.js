@@ -4,105 +4,86 @@
    so refreshes keep your demo changes (use header menu > Reset Demo Data).
    Sprint 2: replace the arrays below with REST calls – page code only
    touches `store.<collection>` so the swap stays local to this file.
+
+   Demo tasks are seeded as "specs" and assigned on first load by the
+   Auto-Assignment Engine (engine.js), so every assignment you see was
+   produced by the real algorithm against the current clock.
    ===================================================================== */
 const store = (function () {
-  const KEY = 'optiserve_store_v1';
-  const DATA_KEYS = ['users', 'roles', 'employees', 'competencies', 'shifts', 'rooms', 'occupancy', 'tasks', 'assignments',
-    'inventory', 'floorInventory', 'replenishments', 'fulfillmentTasks', 'allocations', 'serviceRequests', 'maintenanceRequests',
-    'energyReadings', 'taskTemplates', 'inspections', 'escalations', 'reports', 'activities', 'notifications', 'config'];
+  const KEY = 'optiserve_store_v2';
+  const DATA_KEYS = ['users', 'roles', 'employees', 'shifts', 'rooms', 'occupancy', 'tasks', 'assignments', 'taskTemplates',
+    'inventory', 'vendors', 'orders', 'requests', 'serviceRequests', 'maintenanceRequests', 'energyReadings',
+    'inspections', 'escalations', 'activities', 'notifications', 'config'];
 
   const pad = (n, l = 2) => String(n).padStart(l, '0');
-  const dayOff = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
-  const hhmm = (h, m) => pad(h) + ':' + pad(m);
+  const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const dayOff = n => { const d = new Date(); d.setDate(d.getDate() + n); return ymd(d); };
+  const stamp = d => { d = d || new Date(); return ymd(d) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+  const parse = s => { if (!s) return new Date(NaN); const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/); return m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) : new Date(s); };
+  const minsAgo = n => stamp(new Date(Date.now() - n * 60000));
 
   function seed() {
     const d = {};
     const today = dayOff(0);
 
-    /* ---------- Roles ---------- */
+    /* ---------- Roles (one role per user) ---------- */
     d.roles = [
-      { id: 'superadmin', name: 'Super Admin', permissions: ['Manage Users', 'Manage Roles', 'Task Templates', 'Assignment Rules', 'Reports', 'System Analytics'] },
-      { id: 'staffmanager', name: 'Staff Manager', permissions: ['Employees', 'Competencies', 'Shift Scheduling', 'Attendance', 'Workforce Analytics'] },
-      { id: 'receptionist', name: 'Receptionist', permissions: ['Guest Check-In', 'Guest Check-Out', 'Service Requests', 'Room Occupancy'] },
-      { id: 'floorsupervisor', name: 'Floor Supervisor', permissions: ['Task Monitoring', 'Task Creation', 'Escalation', 'Reassignment', 'Room Inspection', 'Resource Reporting'] },
-      { id: 'inventorymanager', name: 'Inventory Manager', permissions: ['Inventory Monitoring', 'Resource Allocation', 'Replenishment', 'Fulfillment Tracking'] },
-      { id: 'controlroom', name: 'Control Room Supervisor', permissions: ['Energy Monitoring', 'Energy Readings', 'Maintenance Requests'] }
+      { id: 'superadmin', name: 'Super Admin' }, { id: 'staffmanager', name: 'Staff Manager' }, { id: 'receptionist', name: 'Receptionist' },
+      { id: 'floorsupervisor', name: 'Floor Supervisor' }, { id: 'inventorymanager', name: 'Inventory Manager' }, { id: 'controlroom', name: 'Control Room Supervisor' }
     ];
 
-    /* ---------- Employees (20) ---------- */
-    const SKILLS = ['Cleaning', 'Inspection', 'Plumbing', 'Electrical', 'HVAC', 'Laundry', 'Guest Service', 'Room Setup', 'Maintenance'];
-    const names = ['Rahul Sharma', 'Priya Singh', 'Amit Patil', 'Sneha Patel', 'Karan Mehta', 'Neha Verma', 'Raj Kumar', 'Anjali Desai', 'Vikram Rao', 'Pooja Nair',
-      'Sanjay Gupta', 'Meera Iyer', 'Arjun Reddy', 'Kavita Joshi', 'Rohit Malhotra', 'Divya Menon', 'Manish Tiwari', 'Sunita Yadav', 'Deepak Chawla', 'Ritu Kapoor'];
-    const fixed = [
-      ['Floor Supervisor', 'Active', 'Present', 'Available', 10, 9, 95, 'A', 'Morning'],
-      ['Technician', 'Active', 'Present', 'Occupied', 8, 8, 98, 'A', 'Evening'],
-      ['Receptionist', 'Inactive', 'Absent', 'Unavailable', 6, 5, 89, 'B', 'Morning'],
-      ['Attendant', 'Active', 'Present', 'Available', 7, 6, 92, 'A', 'Night'],
-      ['Technician', 'Active', 'On Leave', 'Unavailable', 5, 4, 85, 'B', 'Morning']
+    /* ---------- Users (login accounts). Floor Supervisors own 1–2 floors ---------- */
+    const U = [
+      ['superadmin', 'Aarav Kapoor', 'Super Admin'], ['staffmanager', 'Nisha Bhatt', 'Staff Manager'], ['receptionist', 'Isha Malhotra', 'Receptionist'],
+      ['floorsupervisor', 'Rahul Sharma', 'Floor Supervisor', [1, 2]], ['floorsupervisor2', 'Meera Iyer', 'Floor Supervisor', [3, 4]], ['floorsupervisor3', 'Arjun Reddy', 'Floor Supervisor', [5]],
+      ['inventorymanager', 'Farhan Qureshi', 'Inventory Manager'], ['controlroom', 'Tara Menon', 'Control Room Supervisor'],
+      ['kabir.sethi', 'Kabir Sethi', 'Receptionist'], ['vivek.bansal', 'Vivek Bansal', 'Floor Supervisor', [3, 4], 'Inactive'], ['tanya.rao', 'Tanya Rao', 'Receptionist', null, 'Inactive']
     ];
-    const desigCycle = ['Housekeeping Attendant', 'Technician', 'Attendant', 'Electrician', 'Floor Supervisor', 'Plumber', 'HVAC Technician', 'Housekeeping Attendant'];
-    const primaryMap = {
-      'Floor Supervisor': ['Inspection', 'Room Setup'], 'Technician': ['Maintenance', 'Electrical'], 'Receptionist': ['Guest Service'],
-      'Attendant': ['Cleaning', 'Laundry'], 'Housekeeping Attendant': ['Cleaning', 'Room Setup'], 'Electrician': ['Electrical'],
-      'Plumber': ['Plumbing'], 'HVAC Technician': ['HVAC']
-    };
-    const shiftNames = ['Morning', 'Evening', 'Night'];
-    d.employees = names.map((n, i) => {
-      const f = fixed[i];
-      const designation = f ? f[0] : desigCycle[(i - 5) % desigCycle.length];
-      const att = f ? f[2] : ['Present', 'Present', 'Present', 'Absent', 'On Leave'][i % 5];
-      const avail = f ? f[3] : (att === 'Present' ? ['Available', 'Occupied', 'Available'][i % 3] : 'Unavailable');
-      const assigned = f ? f[4] : 3 + (i % 6);
-      const completed = f ? f[5] : assigned - (i % 3);
-      const pct = f ? f[6] : 84 + ((i * 7) % 15);
-      const workload = 20 + ((i * 13) % 70);
-      const prim = primaryMap[designation];
-      const sec = [SKILLS[(i + 2) % 9], SKILLS[(i + 5) % 9]].filter(s => !prim.includes(s));
-      const sc = { competency: 70 + ((i * 7) % 30), availability: avail === 'Available' ? 95 : avail === 'Occupied' ? 60 : 10, attendance: pct, workload: 100 - workload, shift: 60 + ((i * 11) % 40) };
-      sc.total = Math.round((sc.competency * 30 + sc.availability * 25 + sc.attendance * 15 + sc.workload * 20 + sc.shift * 10) / 100);
-      return {
-        id: 'EMP' + pad(i + 1, 3), name: n, designation, email: n.toLowerCase().replace(' ', '.') + '@optiserve.com',
-        phone: '98' + String(10000000 + i * 3718291).slice(0, 8), status: f ? f[1] : (i % 9 === 8 ? 'Inactive' : 'Active'),
-        shift: f ? f[8] : shiftNames[i % 3], attendance: att, availability: avail,
-        primarySkills: prim.slice(), secondarySkills: sec, tasksAssigned: assigned, tasksCompleted: completed,
-        attendancePct: pct, rating: pct >= 92 ? 'A' : 'B', workload, verified: i % 4 !== 3, availabilityValidated: i % 5 !== 4,
-        lastUpdated: today + ' ' + hhmm(6 + (i % 12), (i * 7) % 60), scores: sc
-      };
-    });
-    d.competencies = SKILLS.map((s, i) => ({ id: 'CMP' + pad(i + 1, 3), name: s, type: i < 5 ? 'Primary' : 'Secondary' }));
-
-    /* ---------- Users (20) ---------- */
-    const U = [['superadmin', 'Aarav Kapoor', 'Super Admin'], ['staffmanager', 'Nisha Bhatt', 'Staff Manager'], ['receptionist', 'Isha Malhotra', 'Receptionist'],
-      ['floorsupervisor', 'Rahul Sharma', 'Floor Supervisor'], ['inventorymanager', 'Farhan Qureshi', 'Inventory Manager'], ['controlroom', 'Tara Menon', 'Control Room Supervisor']];
-    const roleCycle = ['Receptionist', 'Floor Supervisor', 'Staff Manager', 'Inventory Manager', 'Control Room Supervisor'];
-    for (let i = 1; i <= 14; i++) {
-      const nm = d.employees[i].name;
-      U.push([nm.toLowerCase().replace(' ', '.'), nm, roleCycle[i % 5]]);
-    }
     d.users = U.map((u, i) => ({
       id: 'USR' + pad(i + 1, 3), username: u[0], name: u[1], email: u[1].toLowerCase().replace(' ', '.') + '@optiserve.com',
-      phone: '97' + String(20000000 + i * 4517311).slice(0, 8), role: u[2], roles: [u[2]], status: i % 8 === 7 ? 'Inactive' : 'Active'
+      phone: '97' + String(20000000 + i * 4517311).slice(0, 8), role: u[2], floors: u[3] || [], status: u[4] || 'Active', password: '123', created: dayOff(-(40 - i * 3))
     }));
 
     /* ---------- Shifts ---------- */
     d.shifts = [
-      { id: 'SHF001', name: 'Morning Shift', key: 'Morning', start: '06:00', end: '14:00', status: 'Active' },
-      { id: 'SHF002', name: 'Evening Shift', key: 'Evening', start: '14:00', end: '22:00', status: 'Active' },
-      { id: 'SHF003', name: 'Night Shift', key: 'Night', start: '22:00', end: '06:00', status: 'Active' },
-      { id: 'SHF004', name: 'Weekend Shift', key: 'Weekend', start: '06:00', end: '14:00', status: 'Active' }
+      { id: 'SHF001', name: 'Morning Shift', key: 'Morning', start: '06:00', end: '14:00' },
+      { id: 'SHF002', name: 'Evening Shift', key: 'Evening', start: '14:00', end: '22:00' },
+      { id: 'SHF003', name: 'Night Shift', key: 'Night', start: '22:00', end: '06:00' }
     ];
 
-    /* ---------- Rooms (50) + Occupancy / bookings ---------- */
+    /* ---------- Field staff (24 = 8 per shift) ---------- */
+    const ROLES = [
+      ['Housekeeping Attendant', ['Cleaning'], ['Laundry', 'Room Setup']], ['Housekeeping Attendant', ['Cleaning'], ['Laundry', 'Room Setup']],
+      ['Housekeeping Attendant', ['Cleaning'], ['Laundry', 'Room Setup']], ['Laundry Attendant', ['Laundry'], ['Cleaning']],
+      ['Room Attendant', ['Room Setup', 'Guest Service'], ['Cleaning']], ['Electrician', ['Electrical'], ['Maintenance']],
+      ['HVAC Technician', ['HVAC'], ['Electrical']], ['Maintenance Technician', ['Plumbing', 'Maintenance'], ['HVAC']]
+    ];
+    const HOME = [1, 3, 5, 2, 4, 2, 4, 3];
+    const names = ['Priya Singh', 'Amit Patil', 'Sneha Patel', 'Karan Mehta', 'Neha Verma', 'Raj Kumar', 'Anjali Desai', 'Vikram Rao',
+      'Pooja Nair', 'Sanjay Gupta', 'Kavita Joshi', 'Rohit Malhotra', 'Divya Menon', 'Manish Tiwari', 'Sunita Yadav', 'Deepak Chawla',
+      'Ritu Kapoor', 'Harish Bhat', 'Lata Pillai', 'Nikhil Jain', 'Farah Khan', 'Suresh Naidu', 'Geeta Das', 'Imran Shaikh'];
+    const SHIFT_KEYS = ['Morning', 'Evening', 'Night'];
+    const ATT = { 2: 'Absent', 10: 'On Leave', 19: 'Absent' };
+    d.employees = names.map((n, i) => {
+      const r = ROLES[i % 8], s = Math.floor(i / 8), home = HOME[(i % 8 + s) % 8];
+      return {
+        id: 'EMP' + pad(i + 1, 3), name: n, designation: r[0], email: n.toLowerCase().replace(' ', '.') + '@optiserve.com',
+        phone: '98' + String(10000000 + i * 3718291).slice(0, 8), status: i === 17 ? 'Inactive' : 'Active', shift: SHIFT_KEYS[s],
+        attendance: i === 17 ? 'Absent' : ATT[i] || 'Present', homeFloor: home, currentFloor: home,
+        primarySkills: r[1].slice(), secondarySkills: r[2].slice(), attendancePct: 84 + ((i * 7) % 15),
+        pastAssigned: 18 + ((i * 5) % 14), pastCompleted: 16 + ((i * 5) % 12), lastUpdated: today + ' ' + pad(6 + (i % 10)) + ':' + pad((i * 7) % 60)
+      };
+    });
+
+    /* ---------- Rooms (50) + Occupancy ---------- */
     const guestNames = ['John Smith', 'Sarah Lee', 'Michael Brown', 'Emily Clark', 'David Wilson', 'Olivia Taylor', 'James Anderson', 'Sophia Martin', 'Daniel Thomas', 'Emma White',
       'Robert Harris', 'Ava Lewis', 'William Walker', 'Mia Hall', 'Joseph Young', 'Charlotte King', 'Thomas Wright', 'Amelia Scott', 'Henry Green', 'Grace Baker'];
     d.rooms = []; d.occupancy = [];
     let gi = 0;
     for (let f = 1; f <= 5; f++) for (let k = 1; k <= 10; k++) {
       const i = d.rooms.length, num = f * 100 + k;
-      let status = 'Available';
-      if (i % 3 === 0) status = 'Occupied'; else if (i % 11 === 5) status = 'Cleaning'; else if (i % 17 === 4) status = 'Maintenance';
-      const room = { number: num, floor: f, type: k <= 5 ? 'Standard' : k <= 8 ? 'Deluxe' : 'Suite', status, guest: '' };
-      if (status === 'Occupied') {
+      const room = { number: num, floor: f, type: k <= 5 ? 'Standard' : k <= 8 ? 'Deluxe' : 'Suite', status: i % 3 === 0 ? 'Occupied' : 'Available', guest: '' };
+      if (room.status === 'Occupied') {
         const g = guestNames[gi % guestNames.length]; gi++;
         const nights = 2 + (gi % 4), inOff = -(gi % nights);
         room.guest = g;
@@ -110,134 +91,151 @@ const store = (function () {
       }
       d.rooms.push(room);
     }
-    // past stays for guest history
     for (let j = 0; j < 8; j++) {
       const g = guestNames[j], room = d.rooms[(j * 4 + 1) % 50];
       d.occupancy.push({ id: 'BK' + (1000 + d.occupancy.length + 1), guest: g, mobile: '98' + String(30000000 + (j + 1) * 2718281).slice(0, 8), room: room.number, roomType: room.type, idType: 'Passport', idNumber: 'P' + (500000 + j * 311), checkIn: dayOff(-12 - j), nights: 2, checkOut: dayOff(-10 - j), status: 'Checked-Out' });
     }
+    const R = n => d.rooms.find(r => r.number === n);
+    const freeRoom = f => d.rooms.find(r => r.floor === f && r.status === 'Available');
+    const gCount = {};
+    const guestRoom = f => { const l = d.rooms.filter(r => r.floor === f && r.status === 'Occupied'); gCount[f] = (gCount[f] || 0) + 1; return l[gCount[f] % l.length]; };
+    d.rooms.filter(r => [5, 8].includes(r.number % 100) && r.status === 'Available').forEach(r => { r.status = 'Inspection Pending'; });   // finished cleaning, awaiting inspection
 
-    /* ---------- Tasks (20) ---------- */
-    const tNames = ['Room Cleaning', 'Deep Cleaning', 'Maintenance Check', 'VIP Room Setup', 'Linen Change', 'Minibar Restock', 'AC Servicing', 'Bathroom Sanitization', 'Towel Delivery', 'Window Cleaning'];
-    const tCat = ['Housekeeping', 'Housekeeping', 'Maintenance', 'Guest Service', 'Housekeeping', 'Inventory', 'Maintenance', 'Housekeeping', 'Guest Service', 'Housekeeping'];
-    const tStat = ['In Progress', 'Assigned', 'On Hold', 'Assigned', 'Completed', 'Unassigned', 'In Progress', 'Escalated', 'Unassigned', 'Completed'];
-    const prios = ['High', 'Medium', 'Low', 'High', 'Medium', 'Low', 'High', 'Critical', 'Medium', 'Low'];
-    const dState = ['On Track', 'Due Soon', 'Overdue'];
-    d.tasks = []; d.assignments = [];
-    for (let i = 0; i < 20; i++) {
-      const status = tStat[i % 10];
-      const room = d.rooms[(i * 7 + 2) % 50].number;
-      const assignedTo = status === 'Unassigned' ? '' : d.employees[(i * 3 + 1) % 20].name;
-      const t = {
-        id: 'TSK' + pad(i + 1, 3), name: tNames[i % 10], category: tCat[i % 10], room, priority: prios[i % 10], status, assignedTo,
-        due: today + ' ' + hhmm(10 + (i % 8), i % 2 ? 30 : 0), created: today + ' ' + hhmm(8 + (i % 6), 5 + i), source: i % 4 === 0 ? 'Check-Out' : i % 4 === 1 ? 'Service Request' : 'Manual',
-        description: tNames[i % 10] + ' for room ' + room + '.', deadlineState: status === 'Completed' ? 'Completed' : dState[i % 3],
-        history: [{ time: today + ' ' + hhmm(8, 5 + i), text: 'Task created' }]
-      };
-      if (assignedTo) t.history.push({ time: today + ' ' + hhmm(8, 20 + i), text: 'Assigned to ' + assignedTo });
-      d.tasks.push(t);
-      if (assignedTo) d.assignments.push({ id: 'ASG' + pad(d.assignments.length + 1, 3), taskId: t.id, employee: assignedTo, assignedOn: t.created });
-    }
+    /* ---------- Task templates (Super Admin › Tasks) ---------- */
+    const tpl = [
+      ['Room Cleaning', 'Housekeeping', 30, 'Medium', ['Cleaning'], 'Check-out / cleaning requests'], ['Deep Cleaning', 'Housekeeping', 90, 'Low', ['Cleaning'], ''],
+      ['Linen Change', 'Housekeeping', 20, 'Medium', ['Laundry', 'Cleaning'], ''], ['Laundry Pickup', 'Housekeeping', 20, 'Low', ['Laundry'], 'Service request: Laundry'],
+      ['Amenity Delivery', 'Guest Service', 15, 'Medium', ['Room Setup', 'Guest Service'], 'Service requests: towels, pillows, minibar'], ['Guest Assistance', 'Guest Service', 20, 'Medium', ['Guest Service'], 'Service requests: room service, other'],
+      ['VIP Room Setup', 'Guest Service', 45, 'High', ['Room Setup'], ''], ['HVAC Repair', 'Maintenance', 60, 'High', ['HVAC'], 'AC issues & HVAC maintenance requests'],
+      ['Plumbing Repair', 'Maintenance', 60, 'High', ['Plumbing'], 'Plumbing requests'], ['Electrical Repair', 'Maintenance', 45, 'High', ['Electrical'], 'TV / electrical / lighting requests'],
+      ['General Maintenance', 'Maintenance', 45, 'Medium', ['Maintenance'], 'Furniture & other maintenance requests'], ['Stock Delivery', 'Inventory', 20, 'Medium', ['Room Setup', 'Guest Service'], 'Inventory request deliveries'],
+      ['Minibar Restock', 'Inventory', 15, 'Low', ['Room Setup'], '']
+    ];
+    d.taskTemplates = tpl.map((t, i) => ({ id: 'TPL' + pad(i + 1, 3), name: t[0], category: t[1], duration: t[2], priority: t[3], skills: t[4], usedFor: t[5], system: !!t[5], description: t[0] + ' – standard operating task.', modifiedBy: 'Aarav Kapoor', modifiedDate: dayOff(-(i * 2)) }));
 
-    /* ---------- Inventory (20) + floor inventory ---------- */
-    const inv = [['Towels', 'Housekeeping', 150, 50, 'Nos'], ['Bed Sheets', 'Housekeeping', 25, 30, 'Nos'], ['Cleaning Liquid', 'Maintenance', 5, 20, 'Litres'], ['Room Amenities', 'Guest Supplies', 200, 50, 'Nos'],
-      ['LED Bulbs', 'Electrical', 60, 20, 'Nos'], ['Toilet Rolls', 'Housekeeping', 12, 30, 'Nos'], ['AC Filter', 'Maintenance', 8, 10, 'Nos'], ['Floor Cleaner', 'Housekeeping', 100, 40, 'Litres'],
-      ['Batteries', 'Electrical', 15, 25, 'Nos'], ['Shower Gel', 'Guest Supplies', 75, 20, 'Nos'], ['Hand Soap', 'Guest Supplies', 6, 20, 'Nos'], ['Trash Bags', 'Housekeeping', 28, 50, 'Nos'],
-      ['Pillow Covers', 'Housekeeping', 90, 40, 'Nos'], ['Blankets', 'Housekeeping', 45, 20, 'Nos'], ['Bath Mats', 'Housekeeping', 30, 15, 'Nos'], ['Toiletries Kit', 'Guest Supplies', 14, 30, 'Nos'],
-      ['Coffee Pods', 'Guest Supplies', 220, 80, 'Nos'], ['Mineral Water', 'Guest Supplies', 300, 100, 'Nos'], ['Light Switch', 'Electrical', 10, 5, 'Nos'], ['Hangers', 'Housekeeping', 140, 60, 'Nos']];
-    d.inventory = inv.map((x, i) => ({ id: 'INV' + pad(i + 1, 3), name: x[0], category: x[1], qty: x[2], threshold: x[3], unit: x[4], alertSince: dayOff(-(i % 6)) }));
-    d.floorInventory = [];
-    ['Towels', 'Bed Sheets', 'Toiletries Kit', 'Cleaning Liquid'].forEach((item, ix) => {
-      for (let f = 1; f <= 5; f++) d.floorInventory.push({ id: 'FLI' + pad(d.floorInventory.length + 1, 3), item, floor: f, qty: 8 + ((f * 5 + ix * 3) % 22), par: 20, unit: item === 'Cleaning Liquid' ? 'Litres' : 'Nos', lastSynced: dayOff(-(f % 3)) });
+    /* ---------- Service requests + maintenance requests + task specs ---------- */
+    d.serviceRequests = []; d.maintenanceRequests = []; d.tasks = [];
+    const spec = (templateId, room, ago, extra) => { const r = typeof room === 'number' ? R(room) : room; d.tasks.push(Object.assign({ templateId, room: r.number, floor: r.floor, created: minsAgo(ago) }, extra)); return d.tasks[d.tasks.length - 1]; };
+    const sr = (cat, f, ago, pri, want) => {
+      const r = guestRoom(f), id = 'SR' + pad(d.serviceRequests.length + 1, 3);
+      d.serviceRequests.push({ id, room: r.number, floor: f, guest: r.guest, category: cat, priority: pri, description: cat + ' requested by guest in room ' + r.number + '.', created: minsAgo(ago) });
+      spec(Engine_MAP.service[cat], r, ago, { priority: pri, source: 'Service Request', sourceRef: id, _want: want, description: cat + ' – guest ' + r.guest, by: 'Isha Malhotra' });
+    };
+    const mr = (cat, room, ago, pri, src, want) => {
+      const r = R(room), id = 'MR-' + (1001 + d.maintenanceRequests.length);
+      d.maintenanceRequests.push({ id, room, floor: r.floor, category: cat, priority: pri, description: cat + ' issue reported in room ' + room + ' – needs attention.', source: src, created: minsAgo(ago) });
+      spec(Engine_MAP.maintenance[cat], r, ago, { priority: pri, source: 'Maintenance', sourceRef: id, _want: want, description: cat + ' issue – ' + src, by: 'Tara Menon' });
+    };
+    // earlier today – completed
+    [[1, 300], [5, 260]].forEach(([f, ago]) => { const r = freeRoom(f); r.status = 'Inspection Pending'; spec('TPL001', r, ago, { source: 'Check-Out', _want: 'completed', by: 'Isha Malhotra' }); });
+    sr('Extra Towels', 2, 280, 'Low', 'completed'); sr('Laundry', 3, 240, 'Low', 'completed');
+    mr('Electrical', 310, 230, 'Medium', 'Energy Alert', 'completed'); mr('HVAC', 108, 200, 'Medium', 'Manual', 'completed');
+    spec('TPL003', freeRoom(4), 190, { source: 'Manual', _want: 'completed', by: 'Meera Iyer' });
+    mr('Plumbing', 306, 170, 'High', 'Room Inspection', 'completed');
+    // open now
+    [[1, 55, 'progress'], [2, 35, '']].forEach(([f, ago, w]) => { const r = freeRoom(f); r.status = 'Cleaning'; spec('TPL001', r, ago, { source: 'Check-Out', _want: w, by: 'Isha Malhotra' }); });
+    mr('HVAC', 405, 45, 'High', 'Manual', 'progress'); mr('Plumbing', 109, 50, 'High', 'Manual', 'progress');
+    sr('Plumbing Issue', 2, 40, 'High', ''); mr('Plumbing', 307, 30, 'Medium', 'Room Inspection', ''); mr('Plumbing', 502, 25, 'Medium', 'Energy Alert', '');
+    sr('Extra Towels', 3, 20, 'Medium', ''); sr('TV Issue', 5, 15, 'Medium', ''); sr('Room Service', 2, 8, 'Low', '');
+    spec('TPL007', 410, 10, { source: 'Manual', priority: 'High', by: 'Meera Iyer' });
+    spec('TPL002', 105, 60, { source: 'Manual', _want: 'escalate', by: 'Rahul Sharma' });
+
+    /* ---------- Vendors (external suppliers) ---------- */
+    d.vendors = [
+      { id: 'VEN01', name: 'Brightline Electronics', sector: 'Electronics', contact: 'Rohan Das', phone: '9811122233', leadDays: 3 },
+      { id: 'VEN02', name: 'PureNest Toiletries', sector: 'Toiletries', contact: 'Asha Kulkarni', phone: '9822233344', leadDays: 2 },
+      { id: 'VEN03', name: 'Heritage Furnishings', sector: 'Furniture & Equipment', contact: 'Mohit Arora', phone: '9833344455', leadDays: 7 },
+      { id: 'VEN04', name: 'LinenCraft Textiles', sector: 'Linen', contact: 'Sara Thomas', phone: '9844455566', leadDays: 4 },
+      { id: 'VEN05', name: 'SparkClean Supplies', sector: 'Cleaning Supplies', contact: 'Vinod Shetty', phone: '9855566677', leadDays: 2 }
+    ];
+
+    /* ---------- Inventory (central store + per-floor stock) ---------- */
+    const inv = [
+      ['Towels', 'Linen', 150, 50, 'Nos'], ['Bed Sheets', 'Linen', 25, 30, 'Nos'], ['Pillow Covers', 'Linen', 90, 40, 'Nos'], ['Blankets', 'Linen', 45, 20, 'Nos'], ['Bath Mats', 'Linen', 32, 15, 'Nos'],
+      ['Toiletries Kit', 'Toiletries', 14, 30, 'Nos'], ['Hand Soap', 'Toiletries', 6, 20, 'Nos'], ['Shower Gel', 'Toiletries', 75, 20, 'Nos'], ['Shampoo', 'Toiletries', 60, 25, 'Nos'], ['Toilet Rolls', 'Toiletries', 12, 30, 'Nos'],
+      ['Cleaning Liquid', 'Cleaning Supplies', 5, 20, 'Litres'], ['Floor Cleaner', 'Cleaning Supplies', 100, 40, 'Litres'], ['Trash Bags', 'Cleaning Supplies', 28, 50, 'Nos'], ['Glass Cleaner', 'Cleaning Supplies', 30, 15, 'Litres'],
+      ['LED Bulbs', 'Electronics', 60, 20, 'Nos'], ['Batteries', 'Electronics', 15, 25, 'Nos'], ['TV Remote', 'Electronics', 12, 6, 'Nos'], ['Hair Dryer', 'Electronics', 3, 5, 'Nos'],
+      ['Hangers', 'Furniture & Equipment', 140, 60, 'Nos'], ['AC Filter', 'Furniture & Equipment', 8, 10, 'Nos']
+    ];
+    d.inventory = inv.map((x, i) => {
+      const floors = {}; for (let f = 1; f <= 5; f++) floors[f] = Math.max(0, Math.round(x[3] / 5 + ((f * 7 + i * 3) % 9) - 4));
+      return { id: 'INV' + pad(i + 1, 3), name: x[0], category: x[1], qty: x[2], threshold: x[3], unit: x[4], floorPar: Math.max(2, Math.round(x[3] / 5)), floors, alertSince: dayOff(-(i % 6)) };
     });
+    const I = n => d.inventory.find(i => i.name === n);
+    const V = sector => d.vendors.find(v => v.sector === sector);
 
-    /* ---------- Requests / fulfillment / allocations ---------- */
-    const rt = [['Resource Allocation', 'RA'], ['Replenishment', 'RP'], ['Inventory Transfer', 'IT']];
-    const rItems = ['TV (Qty: 2)', 'Towels', 'Bed Sheets', 'Toiletries Kit', 'Cleaning Liquid', 'Hand Soap', 'Batteries', 'Shower Gel', 'Toilet Rolls', 'Blankets'];
-    d.replenishments = [];
-    for (let i = 0; i < 10; i++) {
-      const [type, code] = rt[i % 3];
-      d.replenishments.push({
-        id: 'REQ-' + code + '-' + (1030 + i * 17), type, item: rItems[i].replace(/ \(Qty: \d+\)/, ''), qty: 5 + i * 2, floor: 1 + (i % 5), room: d.rooms[(i * 5) % 50].number,
-        source: i % 2 ? 'Room Inspection' : 'Manual', requestedBy: 'Floor Supervisor', status: ['Pending', 'Pending', 'Accepted', 'Pending', 'Rejected', 'Pending', 'Fulfilled', 'Pending', 'Accepted', 'Pending'][i],
-        date: dayOff(-(i % 5)), reason: 'Stock required for guest rooms on floor ' + (1 + (i % 5)) + '.'
-      });
-    }
-    d.fulfillmentTasks = [];
-    d.replenishments.filter(r => ['Accepted', 'Fulfilled'].includes(r.status)).forEach((r, i) => {
-      d.fulfillmentTasks.push({ id: 'FUL' + pad(i + 1, 3), requestId: r.id, item: r.item, qty: r.qty, floor: r.floor, assignedTo: i ? d.employees[3].name : '', status: r.status === 'Fulfilled' ? 'Delivered' : 'Pending', created: r.date });
-    });
-    d.allocations = [];
-    for (let i = 0; i < 10; i++) {
-      const rm = d.rooms[(i * 6 + 3) % 50];
-      d.allocations.push({ id: 'AL-' + (1048 - i * 11), item: inv[(i * 3) % 20][0], qty: 2 + (i % 5), room: rm.number, floor: rm.floor, date: dayOff(-(i % 7)) + ' ' + hhmm(9 + (i % 8), 10 + i * 4), by: 'Inventory Manager', status: ['Allocated', 'Allocated', 'Reallocated', 'Allocated', 'Returned'][i % 5] });
-    }
+    /* ---------- External vendor orders ---------- */
+    const order = (item, qty, type, vendor, status, stage, ago, received) => {
+      const it = I(item), v = vendor ? V(it.category) : null, created = dayOff(-ago) + ' 10:15';
+      const tl = [{ step: 'Request Created', time: created, note: type + ' request by Farhan Qureshi' }];
+      if (v && stage >= 1) tl.push({ step: 'Vendor Assigned', time: dayOff(-ago) + ' 10:20', note: v.name });
+      if (stage >= 2) tl.push({ step: 'Order Processing', time: dayOff(-ago + 1) + ' 09:00', note: 'Confirmed by vendor' });
+      if (stage >= 3) tl.push({ step: status === 'Completed' ? 'Delivered' : 'Partially Delivered', time: dayOff(Math.min(0, -ago + 2)) + ' 12:30', note: `Received ${received} of ${qty}` });
+      if (status === 'Cancelled') tl.push({ step: 'Cancelled', time: dayOff(-ago) + ' 16:00', note: 'Duplicate requirement' });
+      return { id: 'PO-' + (1001 + d.orders.length), itemId: it.id, item, category: it.category, qty, unit: it.unit, type, vendorId: v ? v.id : '', vendor: v ? v.name : '', status, stage, receivedQty: received || 0, created, timeline: tl, by: 'Farhan Qureshi' };
+    };
+    d.orders = [];
+    d.orders.push(order('Cleaning Liquid', 15, 'Default', true, 'Pending', 2, 1));
+    d.orders.push(order('Toilet Rolls', 40, 'Customize', false, 'Unassigned', 0, 0));
+    d.orders.push(order('Bath Mats', 20, 'Default', true, 'Completed', 3, 6, 20));
+    d.orders.push(order('Batteries', 15, 'Customize', true, 'Not Completed', 3, 5, 10));
+    d.orders.push(order('Hair Dryer', 4, 'Default', true, 'Cancelled', 1, 4));
+    d.orders.push(order('Hand Soap', 14, 'Default', true, 'Pending', 1, 0));
 
-    /* ---------- Service requests (10) ---------- */
-    const srCat = ['Extra Towels', 'AC Issue', 'Cleaning', 'Room Service', 'Laundry', 'Extra Pillows', 'TV Issue', 'Wake-up Call', 'Minibar Refill', 'Late Checkout'];
-    const srPri = ['Low', 'High', 'Medium', 'Medium', 'Low', 'Low', 'High', 'Low', 'Medium', 'Low'];
-    const srStat = ['New', 'In Progress', 'Assigned', 'New', 'Resolved', 'New', 'In Progress', 'Resolved', 'Assigned', 'New'];
-    const occRooms = d.occupancy.filter(b => b.status === 'Checked-In');
-    d.serviceRequests = srCat.map((c, i) => {
-      const b = occRooms[i % occRooms.length];
-      return { id: 'SR' + pad(i + 1, 3), room: b.room, guest: b.guest, category: c, priority: srPri[i], description: c + ' requested by guest in room ' + b.room + '.', status: srStat[i], created: today + ' ' + hhmm(8 + i, 15) };
-    });
+    /* ---------- Internal inventory requests (Floor Supervisor / Staff Manager only) ---------- */
+    const req = (item, qty, floor, by, name, status, ago, extra) => {
+      const it = I(item), id = 'IR-' + (1001 + d.requests.length);
+      d.requests.push(Object.assign({ id, itemId: it.id, item, category: it.category, qty, approvedQty: ['Accepted', 'Delivered'].includes(status) ? qty : 0, floor, room: '', source: 'Manual', requestedBy: by, requesterName: name,
+        status, date: dayOff(-ago), reason: `${item} required for rooms on floor ${floor}.` }, extra || {}));
+      return d.requests[d.requests.length - 1];
+    };
+    d.requests = [];
+    req('Towels', 10, 2, 'Floor Supervisor', 'Rahul Sharma', 'Pending', 0);
+    req('Toiletries Kit', 6, 4, 'Floor Supervisor', 'Meera Iyer', 'Pending', 0, { source: 'Room Inspection', room: 402 });
+    const acc = req('Glass Cleaner', 5, 3, 'Floor Supervisor', 'Meera Iyer', 'Accepted', 0);
+    req('Bed Sheets', 8, 5, 'Floor Supervisor', 'Arjun Reddy', 'Delivered', 1);
+    req('Hangers', 12, 1, 'Staff Manager', 'Nisha Bhatt', 'Pending', 0, { reason: 'Extra hangers for long-stay guests on floor 1.' });
+    req('Shampoo', 10, 2, 'Staff Manager', 'Nisha Bhatt', 'Pending', 1, { reason: 'Housekeeping trolley refill for floor 2.' });
+    req('Blankets', 4, 1, 'Floor Supervisor', 'Rahul Sharma', 'Rejected', 2, { remarks: 'Floor already above par level.' });
+    req('Trash Bags', 15, 5, 'Floor Supervisor', 'Arjun Reddy', 'Pending', 0);
+    const fr = d.rooms.find(r => r.floor === 3 && r.status === 'Available');
+    spec('TPL012', fr, 12, { source: 'Inventory Delivery', sourceRef: acc.id, by: 'Farhan Qureshi', description: `Deliver ${acc.qty} ${acc.item} to floor 3 store` });
+    d.tasks[d.tasks.length - 1].room = ''; acc.room = '';
 
-    /* ---------- Maintenance requests (10) ---------- */
-    const mCat = ['Plumbing', 'Electrical', 'HVAC', 'Furniture', 'Lighting', 'Plumbing', 'HVAC', 'Electrical', 'Furniture', 'Lighting'];
-    const mRooms = [204, 310, 118, 402, 105, 301, 207, 410, 112, 505];
-    const mAss = ['Ravi K.', 'Sana T.', 'Ravi K.', 'Unassigned', 'Sana T.', 'Ravi K.', 'Unassigned', 'Sana T.', 'Ravi K.', 'Unassigned'];
-    const mStat = ['Open', 'In Progress', 'Resolved', 'Open', 'In Progress', 'Open', 'Resolved', 'In Progress', 'Resolved', 'Open'];
-    d.maintenanceRequests = mCat.map((c, i) => ({
-      id: 'MR-' + (1001 + i), room: mRooms[i], category: c, priority: ['High', 'Medium', 'Low', 'Medium', 'Low', 'High', 'Medium', 'High', 'Low', 'Medium'][i],
-      description: c + ' issue reported in room ' + mRooms[i] + ' – needs inspection.', assignedTo: mAss[i], status: mStat[i], source: i % 3 === 1 ? 'Energy Alert' : i % 3 === 2 ? 'Room Inspection' : 'Manual', created: dayOff(-(i % 6))
-    }));
-
-    /* ---------- Energy readings (10) ---------- */
+    /* ---------- Energy readings ---------- */
     const eRooms = [204, 310, 118, 402, 105, 505, 207, 309, 411, 503], eRead = [412, 520, 254, 298, 188, 463, 355, 398, 301, 480], eThr = [400, 450, 400, 400, 350, 450, 400, 400, 400, 450];
     d.energyReadings = eRooms.map((r, i) => ({
       id: 'ENR' + pad(i + 1, 3), room: r, floor: Math.floor(r / 100), date: dayOff(-(i % 5)), reading: eRead[i], threshold: eThr[i],
       status: eRead[i] > eThr[i] * 1.1 ? 'Critical' : eRead[i] > eThr[i] ? 'Warning' : 'Normal', remarks: ''
     }));
 
-    /* ---------- Task templates (8) ---------- */
-    const tpl = [['Room Cleaning', 'Housekeeping', 30, 'Medium', ['Cleaning', 'Inspection']], ['Deep Cleaning', 'Housekeeping', 90, 'Low', ['Cleaning']], ['Linen Change', 'Housekeeping', 20, 'Medium', ['Cleaning', 'Laundry']],
-      ['VIP Room Setup', 'Guest Service', 45, 'High', ['Room Setup', 'Guest Service']], ['AC Servicing', 'Maintenance', 60, 'High', ['HVAC']], ['Plumbing Repair', 'Maintenance', 75, 'High', ['Plumbing']],
-      ['Minibar Restock', 'Inventory', 15, 'Low', ['Room Setup']], ['Bulb Replacement', 'Maintenance', 15, 'Low', ['Electrical']]];
-    d.taskTemplates = tpl.map((t, i) => ({ id: 'TPL' + pad(i + 1, 3), name: t[0], category: t[1], duration: t[2], priority: t[3], skills: t[4], status: i === 7 ? 'Inactive' : 'Active', description: t[0] + ' standard operating task.', modifiedBy: 'Admin', modifiedDate: dayOff(-(i * 3)) }));
-
-    /* ---------- Inspections, escalations, reports, logs ---------- */
+    /* ---------- Inspections, escalations, logs ---------- */
     d.inspections = [
-      { id: 'INSP001', room: 101, date: dayOff(0), status: 'Completed', findings: [], remarks: 'All good', taskId: '' },
-      { id: 'INSP002', room: 205, date: dayOff(0), status: 'Pending', findings: [], remarks: '', taskId: '' },
-      { id: 'INSP003', room: 301, date: dayOff(-1), status: 'Completed', findings: [], remarks: '', taskId: '' },
-      { id: 'INSP004', room: 402, date: dayOff(-1), status: 'Issues Found', findings: ['Missing Towels', 'Maintenance Issue'], remarks: 'Needs follow up', taskId: '' }
+      { id: 'INSP001', room: 101, floor: 1, date: dayOff(0), status: 'Completed', findings: [], remarks: 'Room ready for sale', by: 'Rahul Sharma', followUps: [] },
+      { id: 'INSP002', room: 303, floor: 3, date: dayOff(-1), status: 'Completed', findings: [], remarks: '', by: 'Meera Iyer', followUps: [] },
+      { id: 'INSP003', room: 402, floor: 4, date: dayOff(-1), status: 'Issues Found', findings: ['Missing Toiletries'], remarks: 'Toiletries kit missing', by: 'Meera Iyer', followUps: ['IR-1002'] }
     ];
-    d.escalations = [
-      { id: 'ESC001', taskId: 'TSK008', issue: 'Delay', reason: 'Task is overdue and guest is waiting.', priority: 'Critical', date: today + ' 09:40', status: 'Open' },
-      { id: 'ESC002', taskId: 'TSK003', issue: 'Staff Unavailable', reason: 'Assigned technician is on another job.', priority: 'High', date: today + ' 10:05', status: 'Open' }
-    ];
-    d.reports = [
-      { id: 'RPT001', type: 'Damage', room: 402, item: 'Bedsheet', qty: 1, desc: 'Stained bedsheet beyond cleaning.', date: dayOff(-1), inspectionId: 'INSP004' },
-      { id: 'RPT002', type: 'Shortage', room: 402, item: 'Towels', qty: 4, desc: 'Towels missing from the room.', date: dayOff(-1), inspectionId: 'INSP004' },
-      { id: 'RPT003', type: 'Maintenance Issue', room: 402, item: 'Furniture', qty: 1, desc: 'Wardrobe door is loose.', date: dayOff(-1), inspectionId: 'INSP004' }
-    ];
+    d.escalations = []; d.assignments = [];
     d.activities = [
       { time: '09:00', guest: 'John Smith', action: 'Check-In', room: 305 }, { time: '10:15', guest: 'Sarah Lee', action: 'Check-Out', room: 204 },
       { time: '11:30', guest: 'Michael Brown', action: 'Service Request', room: 412 }
     ];
     d.notifications = [
-      { time: today + ' 08:00', msg: 'Shift handover completed for the Morning shift' }, { time: today + ' 09:40', msg: 'Task TSK008 escalated to Critical' },
-      { time: today + ' 10:30', msg: 'Low stock alert: Cleaning Liquid' }, { time: today + ' 11:10', msg: 'Energy threshold exceeded in room 310' }
+      { time: today + ' 06:00', msg: 'Morning shift started – waiting queue re-processed' },
+      { time: today + ' 10:30', msg: 'Low stock alert: Cleaning Liquid', roles: ['inventorymanager', 'superadmin'] },
+      { time: today + ' 11:10', msg: 'Energy threshold exceeded in room 310', roles: ['controlroom', 'superadmin'] }
     ];
 
     /* ---------- Config ---------- */
-    d.config = {
-      assignmentMode: 'primary',
-      engine: { weights: { competency: 30, availability: 25, attendance: 15, workload: 20, shift: 10 }, autoAssign: 'Disabled', maxWorkload: 80 },
-      taskConfig: { autoGenerateOnCheckout: 'Enabled', defaultPriority: 'Medium', sla: { Low: 240, Medium: 120, High: 60, Critical: 30 }, escalationAfter: 30 }
-    };
+    d.config = { assignmentMode: 'skill', alertMinutes: 15, maxPending: 3, minBuffer: 15, autoGenerateOnCheckout: 'Enabled', sla: { Low: 240, Medium: 120, High: 60, Critical: 30 }, bootstrap: true };
     return d;
   }
+
+  // template map is needed while seeding (engine.js loads after this file)
+  const Engine_MAP = {
+    service: { 'Extra Towels': 'TPL005', 'Extra Pillows': 'TPL005', 'Minibar Refill': 'TPL005', 'Toiletries Refill': 'TPL005', 'Cleaning': 'TPL001', 'Laundry': 'TPL004', 'Room Service': 'TPL006', 'AC Issue': 'TPL008', 'TV Issue': 'TPL010', 'Plumbing Issue': 'TPL009', 'Other': 'TPL006' },
+    maintenance: { Plumbing: 'TPL009', Electrical: 'TPL010', Lighting: 'TPL010', HVAC: 'TPL008', Furniture: 'TPL011', Other: 'TPL011' }
+  };
 
   function load() {
     try { const raw = localStorage.getItem(KEY); if (raw) return JSON.parse(raw); } catch (e) { /* ignore */ }
@@ -246,22 +244,30 @@ const store = (function () {
 
   const data = load() || seed();
   const api = {};
-  DATA_KEYS.forEach(k => { api[k] = data[k] || seed()[k]; });
+  let fresh = null;
+  DATA_KEYS.forEach(k => { api[k] = data[k] !== undefined ? data[k] : (fresh = fresh || seed())[k]; });
 
   api.save = function () {
     try { const o = {}; DATA_KEYS.forEach(k => { o[k] = api[k]; }); localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
   };
-  api.reset = function () { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } };
+  api.reset = function () { try { localStorage.removeItem(KEY); localStorage.removeItem('optiserve_store_v1'); } catch (e) { /* ignore */ } };
   api.nextId = function (prefix, arr, width, start) {
     const nums = arr.map(x => parseInt(String(x.id).replace(/\D/g, ''), 10)).filter(n => !isNaN(n));
     const n = nums.length ? Math.max.apply(null, nums) + 1 : (start || 1);
     return prefix + (width ? String(n).padStart(width, '0') : n);
   };
-  api.stamp = function () { const n = new Date(); return n.toISOString().slice(0, 10) + ' ' + pad(n.getHours()) + ':' + pad(n.getMinutes()); };
-  api.notify = function (msg) { api.notifications.unshift({ time: api.stamp(), msg }); api.notifications.length = Math.min(api.notifications.length, 30); api.save(); };
-  api.invStatus = it => (it.qty <= it.threshold * 0.5 ? 'Critical' : it.qty < it.threshold ? 'Low Stock' : 'Available');
+  api.stamp = stamp;
+  api.parse = parse;
+  /** notify(msg, {roles:[...], floors:[...]}) – roles/floors limit who sees it in the bell menu */
+  api.notify = function (msg, opts) {
+    api.notifications.unshift(Object.assign({ time: stamp(), msg }, opts || {}));
+    api.notifications.length = Math.min(api.notifications.length, 40); api.save();
+  };
+  api.lowStock = it => it.qty < it.threshold;
+  api.alertPriority = it => { const r = it.qty / it.threshold; return r <= 0.5 ? 'Critical' : r <= 0.75 ? 'High' : 'Medium'; };
+  api.invStatus = it => (it.qty < it.threshold ? (it.qty <= it.threshold * 0.5 ? 'Critical' : 'Low Stock') : 'Available');
   api.energyStatus = (reading, thr) => (reading > thr * 1.1 ? 'Critical' : reading > thr ? 'Warning' : 'Normal');
-  api.addHistory = (task, text) => { task.history = task.history || []; task.history.push({ time: api.stamp(), text }); };
+  api.addHistory = (task, text) => { task.history = task.history || []; task.history.push({ time: stamp(), text }); };
   api.today = () => dayOff(0);
   api.dayOff = dayOff;
   return api;

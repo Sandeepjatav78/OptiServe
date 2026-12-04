@@ -69,16 +69,17 @@ const Icon = (function () {
 
   // Icons used for each route (sidebar, quick actions)
   const ROUTE = {
+    'task-setup': 'clipboard', assignments: 'cpu', tasks: 'clipboard', escalations: 'alertCircle', staff: 'users',
     dashboard: 'home', users: 'users', roles: 'shield', 'account-status': 'lock', templates: 'clipboard', 'task-config': 'sliders', engine: 'cpu',
     'assignment-mode': 'shuffle', unified: 'chart', 'workforce-analytics': 'trending', 'inventory-analytics': 'package', employees: 'user', competencies: 'graduation',
     shifts: 'clock', attendance: 'calendarCheck', 'competency-verification': 'search', 'availability-validation': 'calendar', 'workload-evaluation': 'scale',
     checkin: 'login', checkout: 'logout', 'service-requests': 'wrench', 'generated-tasks': 'file', 'room-status': 'bed', 'guest-history': 'history',
     'task-monitoring': 'clipboard', 'task-creation': 'plusCircle', 'task-assignment': 'target', 'staff-recommendation': 'target', 'deadline-monitoring': 'alarm',
     'task-escalation': 'alertCircle', 'priority-escalation': 'arrowUp', 'task-reassignment': 'repeat', 'shift-availability': 'clock', 'shift-guardrail': 'stop',
-    'assignment-exclusions': 'ban', 'room-inspection': 'search', 'inventory-requests': 'package', 'hotel-inventory': 'building', 'floor-inventory': 'layers',
+    'assignment-exclusions': 'ban', 'room-inspection': 'search', 'inventory-requests': 'package', 'hotel-inventory': 'building', 'floor-inventory': 'package',
     'inventory-sync': 'refresh', 'low-stock': 'alert', 'resource-allocation': 'upload', 'allocation-history': 'folder', requests: 'inbox', replenishment: 'cart',
-    fulfillment: 'truck', 'assignment-integration': 'link', 'energy-entry': 'zap', 'energy-monitoring': 'trendingDown', 'maintenance-requests': 'wrench',
-    'maintenance-tracking': 'briefcase', 'task-details': 'clipboard', 'task-completion': 'checkCircle', 'damage-report': 'alert', 'resource-shortage': 'package', 'maintenance-issue': 'wrench'
+    fulfillment: 'truck', 'assignment-integration': 'link', 'energy-entry': 'zap', 'energy-monitoring': 'zap', 'maintenance-requests': 'wrench',
+    'maintenance-tracking': 'wrench', 'task-details': 'clipboard', 'task-completion': 'checkCircle', 'damage-report': 'alert', 'resource-shortage': 'package', 'maintenance-issue': 'wrench'
   };
 
   const svg = (name, size) => {

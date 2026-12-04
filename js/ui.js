@@ -4,10 +4,10 @@ const UI = (function () {
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const SC = {
-    success: ['active', 'available', 'present', 'completed', 'delivered', 'resolved', 'normal', 'fulfilled', 'accepted', 'verified', 'valid', 'in sync', 'allocated', 'on track', 'enabled', 'safe', 'low', 'eligible'],
-    warning: ['pending', 'warning', 'low stock', 'on hold', 'due soon', 'near shift end', 'medium', 'pending sync', 'inspection pending', 'cleaning', 'reallocated', 'on leave', 'returned', 'open', 'unverified'],
-    danger: ['inactive', 'absent', 'critical', 'rejected', 'overdue', 'unavailable', 'high', 'escalated', 'blocked', 'invalid', 'issues found', 'maintenance', 'excluded', 'disabled'],
-    info: ['in progress', 'assigned', 'new', 'occupied', 'unassigned', 'checked-in', 'checked-out']
+    success: ['active', 'available', 'present', 'completed', 'delivered', 'resolved', 'normal', 'fulfilled', 'accepted', 'verified', 'valid', 'in sync', 'allocated', 'on track', 'enabled', 'safe', 'low', 'eligible', 'free', 'yes', 're-assigned', 'auto', 'assignable'],
+    warning: ['pending', 'warning', 'low stock', 'on hold', 'due soon', 'near shift end', 'medium', 'pending sync', 'inspection pending', 'cleaning', 'reallocated', 'on leave', 'returned', 'open', 'unverified', 'waiting', 'queued', 'not completed', 'processing', 'queue', 'alert', 'below par'],
+    danger: ['inactive', 'absent', 'critical', 'rejected', 'overdue', 'unavailable', 'high', 'escalated', 'blocked', 'invalid', 'issues found', 'maintenance', 'excluded', 'disabled', 'cancelled', 'no', 'not assignable', 'override'],
+    info: ['in progress', 'assigned', 'new', 'occupied', 'unassigned', 'checked-in', 'checked-out', 'busy', 'escalation', 'off shift']
   };
   const badge = s => {
     const k = String(s == null ? '' : s).toLowerCase();

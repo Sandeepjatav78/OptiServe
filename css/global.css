@@ -211,3 +211,15 @@ table .btn-outline.btn-sm:hover{background:var(--burgundy-soft)}
   .app-footer{flex-direction:column;text-align:center;align-items:center}
   .login-card{padding:26px 20px}
 }
+
+/* engine / scoping additions */
+.txt-danger{color:var(--danger);font-weight:600}
+.floor-badge{display:inline-flex;align-items:center;gap:6px;background:var(--cream-2);color:var(--navy);border:1px solid var(--border);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600;white-space:nowrap}
+.mode-pill{display:inline-flex;align-items:center;gap:6px;background:var(--burgundy);color:#fff;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600}
+.stat-line{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed var(--border);font-size:13px}
+.stat-line:last-child{border-bottom:0}
+.weights{display:grid;gap:10px}
+.weights .w-row{display:grid;grid-template-columns:minmax(140px,220px) 1fr 48px;gap:12px;align-items:center;font-size:13px}
+.weights .w-row b{text-align:right;color:var(--navy)}
+@media (max-width:640px){.weights .w-row{grid-template-columns:1fr 44px}.weights .w-row .bar-track{grid-column:1/-1;grid-row:2}.floor-badge{display:none}}
+.task-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}

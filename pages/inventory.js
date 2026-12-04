@@ -1,184 +1,221 @@
-/* inventory.js – Inventory Manager screens US039-US045 + dashboard, overview, low stock, history, requests */
+/* inventory.js – Inventory Manager: Dashboard, Inventory Overview (location filter), Low Stock Alerts
+   (Create Replenishment: Default / Customize), Request [Replenishment Tracking | Fulfillment Tracking | Orders].
+   Internal requests (Floor Supervisor / Staff Manager) are separate from external vendor orders. */
 (function () {
   const { esc, badge, act, pageHeader, panel, kpis } = UI;
   const IM = ['inventorymanager'];
-  const INV = () => store.inventory;
-  const withStatus = () => INV().map(i => Object.assign({}, i, { status: store.invStatus(i), shortage: Math.max(0, i.threshold - i.qty) }));
-  const low = () => withStatus().filter(i => i.status !== 'Available');
-  const CATS = ['Housekeeping', 'Maintenance', 'Guest Supplies', 'Electrical'];
+  const ROADMAP = ['Created', 'Vendor Assigned', 'Processing', 'Delivered'];
+  const item = id => store.inventory.find(i => i.id === id);
+  const vendorFor = it => store.vendors.find(v => v.sector === it.category);
+  const openOrder = it => store.orders.find(o => o.itemId === it.id && ['Unassigned', 'Pending'].includes(o.status));
+  const shortage = it => Math.max(0, it.threshold - it.qty);
+  const me = () => Auth.session().name;
+  const stamp = () => store.stamp();
 
-  function createFulfillment(req) {
-    if (store.fulfillmentTasks.some(f => f.requestId === req.id)) return null;
-    const f = { id: store.nextId('FUL', store.fulfillmentTasks, 3), requestId: req.id, item: req.item, qty: req.qty, floor: req.floor, assignedTo: '', status: 'Pending', created: store.today() };
-    store.fulfillmentTasks.unshift(f); return f;
-  }
-
+  /* ---------- Dashboard ---------- */
   Dashboards.inventorymanager = el => {
-    const pend = store.replenishments.filter(r => r.status === 'Pending').length;
-    el.innerHTML = pageHeader('Inventory Dashboard', 'Key metrics') +
-      kpis([{ label: 'Total Inventory Items', value: INV().length, icon: 'package', go: 'hotel-inventory' }, { label: 'Low Stock Items', value: low().length, tone: 'warning', icon: 'alert', go: 'low-stock' }, { label: 'Pending Requests', value: pend, tone: 'info', icon: 'inbox', go: 'requests' },
-        { label: 'Resources Allocated', value: store.allocations.length, tone: 'success', icon: 'upload', go: 'allocation-history' }, { label: 'Open Fulfillment Tasks', value: store.fulfillmentTasks.filter(f => f.status !== 'Delivered').length, tone: 'gold', icon: 'truck', go: 'fulfillment' }]) +
-      UI.flow(['Room Inspection', 'Resource Shortage', 'Replenishment Request', 'Resource Allocation', 'Fulfillment Task'], 2) +
-      '<div class="grid-2">' + panel('Low Stock Items', `<table class="mini-table"><thead><tr><th>Item</th><th>Available</th><th>Threshold</th><th>Status</th></tr></thead><tbody>${low().slice(0, 6).map(i => `<tr><td>${esc(i.name)}</td><td>${i.qty}</td><td>${i.threshold}</td><td>${badge(i.status)}</td></tr>`).join('')}</tbody></table>`, UI.go('View all', 'low-stock', '', 'btn-outline btn-sm')) +
-      panel('Pending Requests', `<table class="mini-table"><thead><tr><th>Request</th><th>Item</th><th>Qty</th><th>Floor</th></tr></thead><tbody>${store.replenishments.filter(r => r.status === 'Pending').slice(0, 6).map(r => `<tr><td>${esc(r.id)}</td><td>${esc(r.item)}</td><td>${r.qty}</td><td>${r.floor}</td></tr>`).join('') || '<tr><td colspan="4">No pending requests</td></tr>'}</tbody></table>`, UI.go('Process', 'requests', '', 'btn-outline btn-sm')) + '</div>';
+    const low = store.inventory.filter(store.lowStock), pend = store.requests.filter(r => r.status === 'Pending'), openO = store.orders.filter(o => ['Unassigned', 'Pending'].includes(o.status));
+    const deliveries = store.tasks.filter(t => t.source === 'Inventory Delivery' && Shared.open(t));
+    el.innerHTML = pageHeader('Inventory Manager Dashboard', 'Central store, internal requests and vendor orders') +
+      kpis([
+        { label: 'Items Tracked', value: store.inventory.length, icon: 'package', go: 'hotel-inventory' },
+        { label: 'Low Stock Alerts', value: low.length, icon: 'alert', tone: low.length ? 'danger' : '', go: 'low-stock' },
+        { label: 'Pending Requests', value: pend.length, icon: 'inbox', tone: 'warning', go: 'requests', params: 'tab=replenishment' },
+        { label: 'Deliveries in Progress', value: deliveries.length, icon: 'truck', tone: 'info', go: 'requests', params: 'tab=fulfillment' },
+        { label: 'Open Vendor Orders', value: openO.length, icon: 'cart', tone: 'gold', go: 'requests', params: 'tab=orders' }
+      ]) +
+      '<div class="grid-2"><div>' +
+      panel('Low Stock – needs replenishment', `<table class="mini-table"><thead><tr><th>Item</th><th>Stock</th><th>Min</th><th>Priority</th><th></th></tr></thead><tbody>${low.slice(0, 6).map(i => `<tr><td>${esc(i.name)}</td><td>${i.qty}</td><td>${i.threshold}</td><td>${badge(store.alertPriority(i))}</td><td>${openOrder(i) ? '<span class="muted">Order in progress</span>' : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">No low stock</td></tr>'}</tbody></table>`, UI.go('View all', 'low-stock', '', 'btn-outline btn-sm')) +
+      '</div><div>' +
+      panel('Pending Internal Requests', `<table class="mini-table"><thead><tr><th>ID</th><th>Item</th><th>Qty</th><th>Floor</th><th>By</th></tr></thead><tbody>${pend.slice(0, 6).map(r => `<tr><td>${esc(r.id)}</td><td>${esc(r.item)}</td><td>${r.qty}</td><td>${r.floor}</td><td>${esc(r.requestedBy)}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">No pending requests</td></tr>'}</tbody></table>`, UI.go('Review', 'requests', 'tab=replenishment', 'btn-outline btn-sm')) +
+      '</div></div>' +
+      panel('Quick Actions', `<div class="quick-actions">${UI.go('Inventory Overview', 'hotel-inventory')}${UI.go('Low Stock Alerts', 'low-stock')}${UI.go('Requests', 'requests')}${UI.go('Analytics', 'inventory-analytics')}</div>`);
   };
 
-  /* ---------- US041 Hotel Inventory Dashboard / overview ---------- */
-  Nav.register('hotel-inventory', 'Inventory Overview', IM, el => {
-    el.innerHTML = pageHeader('Hotel Inventory Dashboard', 'Central stock with threshold and status', '<button class="btn btn-primary" id="add">+ Add Item</button>') +
-      kpis([{ label: 'Total Items', value: INV().length }, { label: 'Available', value: withStatus().filter(i => i.status === 'Available').length, tone: 'success' }, { label: 'Low Stock', value: withStatus().filter(i => i.status === 'Low Stock').length, tone: 'warning' }, { label: 'Critical', value: withStatus().filter(i => i.status === 'Critical').length, tone: 'danger' }]) + '<div id="tbl"></div>';
-    const dt = UI.dataTable(el.querySelector('#tbl'), {
-      rows: withStatus, pageSize: 10, search: { label: 'Search Item', placeholder: 'Search by item name', keys: ['name', 'id'] },
-      filters: [{ key: 'category', label: 'Category', options: CATS, all: 'All Categories' }, { key: 'status', label: 'Status', options: ['Available', 'Low Stock', 'Critical'], all: 'All Status' }],
-      columns: [{ label: 'S. No.', render: (r, i) => i }, { key: 'name', label: 'Item Name' }, { key: 'category', label: 'Category' }, { key: 'qty', label: 'Available Qty' }, { key: 'threshold', label: 'Threshold Qty' }, { key: 'status', label: 'Status', render: r => badge(r.status) }, { key: 'unit', label: 'Unit' }, { label: 'Actions', render: r => act('Edit Stock', 'edit', r.id) }],
-      onAction: (a, id) => itemModal(INV().find(i => i.id === id))
-    });
-    function itemModal(it) {
-      Modal.form({
-        title: it ? 'Edit Inventory Item' : 'Add Inventory Item', initial: it ? { name: it.name, category: it.category, qty: it.qty, threshold: it.threshold, unit: it.unit } : { unit: 'Nos' },
-        fields: [{ name: 'name', label: 'Item Name', rule: 'title' }, { name: 'category', label: 'Category', type: 'select', options: CATS }, { name: 'qty', label: 'Available Quantity', type: 'number', rule: 'qty' }, { name: 'threshold', label: 'Threshold Quantity', type: 'number', rule: 'qty' }, { name: 'unit', label: 'Unit', type: 'select', options: ['Nos', 'Litres', 'Kg'] }],
-        onSubmit: v => {
-          if (it) Object.assign(it, { name: v.name, category: v.category, qty: +v.qty, threshold: +v.threshold, unit: v.unit });
-          else INV().unshift({ id: store.nextId('INV', INV(), 3), name: v.name, category: v.category, qty: +v.qty, threshold: +v.threshold, unit: v.unit, alertSince: store.today() });
-          store.save(); Toast.success('Inventory item saved successfully'); dt.refresh();
-        }
-      });
-    }
-    el.querySelector('#add').onclick = () => itemModal(null);
-  });
-
-  /* ---------- US039 Floor Inventory Dashboard ---------- */
-  Nav.register('floor-inventory', 'Floor Inventory', IM, el => {
-    const st = r => (r.qty < r.par * 0.5 ? 'Critical' : r.qty < r.par * 0.8 ? 'Low Stock' : 'Available');
-    el.innerHTML = pageHeader('Floor Inventory Dashboard', 'Stock held on each floor against its par level') +
-      kpis([1, 2, 3, 4, 5].map(f => ({ label: 'Floor ' + f + ' stock', value: store.floorInventory.filter(x => x.floor === f).reduce((a, b) => a + b.qty, 0), tone: store.floorInventory.some(x => x.floor === f && st(x) === 'Critical') ? 'danger' : 'success', sub: 'items in 4 categories' }))) + '<div id="tbl"></div>';
-    const dt = UI.dataTable(el.querySelector('#tbl'), {
-      rows: () => store.floorInventory, pageSize: 10, search: { placeholder: 'Search item', keys: ['item'] },
-      filters: [{ key: 'floor', label: 'Floor', options: [1, 2, 3, 4, 5].map(f => ({ value: f, label: 'Floor ' + f })), all: 'All Floors' }, { key: 'status', label: 'Status', options: ['Available', 'Low Stock', 'Critical'], all: 'All', match: (r, v) => st(r) === v }],
-      columns: [{ label: 'S No', render: (r, i) => i }, { key: 'item', label: 'Item' }, { key: 'floor', label: 'Floor' }, { key: 'qty', label: 'On-floor Qty' }, { key: 'par', label: 'Par Level' }, { label: 'Status', sort: false, render: r => badge(st(r)) }, { key: 'lastSynced', label: 'Last Synced', render: r => UI.fmtDate(r.lastSynced) }, { label: 'Action', render: r => act('Request Replenishment', 'rep', r.id) }],
-      onAction: (a, id, r) => Modal.form({
-        title: `Replenish ${r.item} – Floor ${r.floor}`, initial: { qty: Math.max(1, r.par - r.qty) },
-        fields: [{ name: 'qty', label: 'Quantity', type: 'number', rule: 'qty', min: 1 }, { name: 'reason', label: 'Reason', type: 'textarea', rule: 'desc', placeholder: 'Enter reason for replenishment' }], submitText: 'Submit',
-        onSubmit: v => { store.replenishments.unshift({ id: 'REQ-RP-' + store.nextId('', store.replenishments, 0, 1000), type: 'Replenishment', item: r.item, qty: +v.qty, floor: r.floor, room: '', source: 'Manual', requestedBy: 'Inventory Manager', status: 'Pending', date: store.today(), reason: v.reason }); store.save(); Toast.success('Request submitted successfully'); }
-      })
+  /* ---------- Inventory Overview ---------- */
+  Nav.register('hotel-inventory', 'Inventory Overview', IM, (el, p) => {
+    const loc = p.loc || 'Central';
+    const fl = loc === 'Central' ? null : Number(loc.replace(/\D/g, ''));
+    el.innerHTML = pageHeader('Inventory Overview', fl ? `Stock held on floor ${fl} (par level = target per floor)` : 'Central store stock against minimum thresholds') +
+      `<div class="toolbar" style="margin-bottom:14px"><div class="tf"><label>Location</label><select id="loc">${UI.options(['Central', 'Floor 1', 'Floor 2', 'Floor 3', 'Floor 4', 'Floor 5'], loc)}</select></div></div><div id="tbl"></div>`;
+    el.querySelector('#loc').onchange = e => Nav.go('hotel-inventory', { loc: e.target.value });
+    const rows = () => store.inventory.map(i => Object.assign({}, i, { stock: fl ? i.floors[fl] || 0 : i.qty, min: fl ? i.floorPar : i.threshold }));
+    UI.dataTable(el.querySelector('#tbl'), {
+      rows, pageSize: 10, search: { placeholder: 'Search item', keys: ['name', 'id', 'category'] },
+      filters: [{ key: 'category', label: 'Category', options: store.vendors.map(v => v.sector), all: 'All Categories' }, { key: 'state', label: 'Status', options: ['OK', 'Below Minimum'], all: 'All', match: (r, v) => (r.stock < r.min ? 'Below Minimum' : 'OK') === v }],
+      columns: [{ key: 'id', label: 'ID' }, { key: 'name', label: 'Item' }, { key: 'category', label: 'Category' }, { key: 'stock', label: fl ? 'Floor Stock' : 'Central Stock', render: r => `${r.stock} ${esc(r.unit)}` },
+        { key: 'min', label: fl ? 'Par Level' : 'Min Threshold' }, { label: 'Level', sort: false, render: r => UI.progress(Math.round(r.stock / Math.max(1, r.min) * 50), 101, 101) },
+        { label: 'Status', sort: false, render: r => badge(fl ? (r.stock < r.min ? 'Below Par' : 'Available') : store.invStatus(r)) }]
+        .concat(fl ? [] : [{ label: 'Across Floors', sort: false, render: r => [1, 2, 3, 4, 5].reduce((a, f) => a + (r.floors[f] || 0), 0) }])
     });
   });
 
-  /* ---------- US040 Hotel inventory synchronization view ---------- */
-  Nav.register('inventory-sync', 'Hotel Inventory Sync', IM, el => {
-    const rows = () => INV().filter(i => store.floorInventory.some(f => f.item === i.name)).map(i => {
-      const fl = store.floorInventory.filter(f => f.item === i.name), sum = fl.reduce((a, b) => a + b.qty, 0);
-      return { id: i.id, item: i.name, hotel: i.qty, floorTotal: sum, lastSynced: fl.map(f => f.lastSynced).sort().pop(), status: fl.some(f => f.lastSynced < store.today()) ? 'Pending Sync' : 'In Sync' };
+  /* ---------- Create Replenishment (Default / Customize) ---------- */
+  function createReplenishment(it, done) {
+    const v = vendorFor(it), def = Math.max(1, shortage(it));
+    const m = Modal.form({
+      title: 'Create Replenishment – ' + it.name, submitText: 'Create Order',
+      intro: `<div class="grid-2" style="margin-bottom:6px"><div>${UI.kv({ 'Current Stock': `${it.qty} ${esc(it.unit)}`, 'Min Threshold': it.threshold, Shortage: shortage(it) })}</div><div>${UI.kv({ 'Default Qty': def, 'Auto Vendor': esc(v ? v.name : 'Unassigned'), Sector: esc(it.category) })}</div></div>`,
+      initial: { type: 'Default', qty: def, vendor: v ? v.id : 'none' },
+      fields: [
+        { name: 'type', label: 'Replenishment Type', type: 'radio', options: [{ value: 'Default', label: 'Default – shortage qty, vendor auto-picked by sector' }, { value: 'Customize', label: 'Customize – choose qty and vendor' }], full: true },
+        { name: 'qty', label: 'Order Quantity', type: 'number', min: 1 },
+        { name: 'vendor', label: 'Vendor', type: 'select', options: store.vendors.map(x => ({ value: x.id, label: `${x.name} (${x.sector})` })).concat([{ value: 'none', label: 'Leave Unassigned' }]) }
+      ],
+      onChange: (n, val, f) => {
+        if (n !== 'type') return;
+        const lock = val === 'Default';
+        if (lock) { f.setValue('qty', def); f.setValue('vendor', v ? v.id : 'none'); }
+        f.form.querySelector('[name=qty]').readOnly = lock; f.form.querySelector('[name=vendor]').disabled = lock;
+      },
+      onSubmit: val => {
+        const isDef = val.type === 'Default', qty = isDef ? def : +val.qty, vend = isDef ? v : store.vendors.find(x => x.id === val.vendor);
+        const t = stamp(), tl = [{ step: 'Created', time: t, note: `${val.type} order by ${me()}` }];
+        if (vend) tl.push({ step: 'Vendor Assigned', time: t, note: vend.name });
+        const o = { id: store.nextId('PO-', store.orders), itemId: it.id, item: it.name, category: it.category, qty, unit: it.unit, type: val.type, vendorId: vend ? vend.id : '', vendor: vend ? vend.name : '', status: vend ? 'Pending' : 'Unassigned', stage: vend ? 1 : 0, receivedQty: 0, created: t, timeline: tl, by: me() };
+        store.orders.unshift(o); store.save();
+        Toast.success(`${o.id} created – ${o.status}${vend ? ' with ' + vend.name : ''}`);
+        done && done();
+      }
     });
-    el.innerHTML = pageHeader('Hotel Inventory Synchronization View', 'Compare central store stock with the sum of floor stock', '<button class="btn btn-primary" id="all">Sync All</button>') +
-      kpis([{ label: 'Items Tracked', value: rows().length }, { label: 'In Sync', value: rows().filter(r => r.status === 'In Sync').length, tone: 'success' }, { label: 'Pending Sync', value: rows().filter(r => r.status === 'Pending Sync').length, tone: 'warning' }]) + '<div id="tbl"></div>';
-    const sync = item => { store.floorInventory.filter(f => !item || f.item === item).forEach(f => { f.lastSynced = store.today(); }); store.save(); };
-    const dt = UI.dataTable(el.querySelector('#tbl'), {
-      rows, pageSize: 8, search: { placeholder: 'Search item', keys: ['item'] }, filters: [{ key: 'status', label: 'Status', options: ['In Sync', 'Pending Sync'], all: 'All' }],
-      columns: [{ key: 'item', label: 'Item' }, { key: 'hotel', label: 'Central Stock' }, { key: 'floorTotal', label: 'Sum of Floor Stock' }, { key: 'lastSynced', label: 'Last Synced', render: r => UI.fmtDate(r.lastSynced) }, { key: 'status', label: 'Status', render: r => badge(r.status) }, { label: 'Action', render: r => act('Sync Now', 'sync', r.item) }],
-      idKey: 'item', onAction: (a, id) => { sync(id); Toast.success('Inventory synchronized successfully'); dt.refresh(); Nav.refresh(); }
-    });
-    el.querySelector('#all').onclick = () => { sync(); Toast.success('Inventory synchronized successfully'); Nav.refresh(); };
-  });
+    m.body.querySelector('[name=qty]').readOnly = true; m.body.querySelector('[name=vendor]').disabled = true;   // Default option is locked
+  }
 
   /* ---------- Low Stock Alerts ---------- */
   Nav.register('low-stock', 'Low Stock Alerts', IM, el => {
-    el.innerHTML = pageHeader('Low Stock Alerts', 'Items at or below their threshold') + kpis([{ label: 'Alerts', value: low().length, tone: 'warning' }, { label: 'Critical', value: low().filter(i => i.status === 'Critical').length, tone: 'danger' }]) + '<div id="tbl"></div>';
+    const low = () => store.inventory.filter(store.lowStock);
+    const c = k => low().filter(i => store.alertPriority(i) === k).length;
+    el.innerHTML = pageHeader('Low Stock Alerts', 'Central stock below the minimum threshold. Critical ≤ 50% of threshold, High ≤ 75%, otherwise Medium.') +
+      kpis([{ label: 'Critical', value: c('Critical'), icon: 'alertCircle', tone: 'danger' }, { label: 'High', value: c('High'), icon: 'alert', tone: 'warning' }, { label: 'Medium', value: c('Medium'), icon: 'info', tone: 'info' }, { label: 'Orders in Progress', value: low().filter(openOrder).length, icon: 'truck', tone: 'gold' }]) + '<div id="tbl"></div>';
     UI.dataTable(el.querySelector('#tbl'), {
-      rows: low, pageSize: 10, search: { placeholder: 'Search item', keys: ['name'] }, filters: [{ key: 'status', label: 'Status', options: ['Low Stock', 'Critical'], all: 'All' }, { key: 'category', label: 'Category', options: CATS, all: 'All' }],
-      columns: [{ label: 'S. No.', render: (r, i) => i }, { key: 'name', label: 'Item Name' }, { key: 'category', label: 'Category' }, { key: 'qty', label: 'Current Stock' }, { key: 'threshold', label: 'Threshold' }, { key: 'shortage', label: 'Shortage Qty' }, { key: 'alertSince', label: 'Alert Since', render: r => UI.fmtDate(r.alertSince) }, { key: 'status', label: 'Status', render: r => badge(r.status) },
-        { label: 'Action', render: r => act('Create Replenishment', 'rep', r.id) }],
-      onAction: (a, id, r) => {
-        store.replenishments.unshift({ id: 'REQ-RP-' + store.nextId('', store.replenishments, 0, 1000), type: 'Replenishment', item: r.name, qty: r.shortage, floor: 0, room: '', source: 'Low Stock Alert', requestedBy: 'Inventory Manager', status: 'Pending', date: store.today(), reason: 'Auto-created from low stock alert for ' + r.name + '.' });
-        store.save(); Toast.success('Request submitted successfully');
-      }
+      rows: () => low().map(i => Object.assign({}, i, { shortage: shortage(i), prio: store.alertPriority(i) })), pageSize: 10, sortKey: 'shortage', sortDir: -1,
+      search: { placeholder: 'Search item', keys: ['name', 'category'] },
+      filters: [{ key: 'prio', label: 'Alert Priority', options: ['Critical', 'High', 'Medium'], all: 'All' }, { key: 'category', label: 'Category', options: store.vendors.map(v => v.sector), all: 'All Categories' }],
+      columns: [{ key: 'name', label: 'Item' }, { key: 'category', label: 'Category' }, { key: 'qty', label: 'Current Stock', render: r => `${r.qty} ${esc(r.unit)}` }, { key: 'threshold', label: 'Min Threshold' },
+        { key: 'shortage', label: 'Shortage' }, { key: 'prio', label: 'Alert Priority', render: r => badge(r.prio), sortValue: r => ['Medium', 'High', 'Critical'].indexOf(r.prio) },
+        { label: 'Create Replenishment', sort: false, render: r => { const o = openOrder(r); return o ? `<a href="#/requests?tab=orders&q=${esc(o.id)}" class="badge b-info">Order in progress · ${esc(o.id)}</a>` : act('Create Replenishment', 'rep', r.id, 'btn-primary'); } }],
+      onAction: (a, id) => createReplenishment(item(id), () => Nav.render())
     });
   });
 
-  /* ---------- US042 Resource Allocation ---------- */
-  Nav.register('resource-allocation', 'Resource Allocation', IM, (el, p) => {
-    el.innerHTML = pageHeader('Resource Allocation', 'Allocate hotel stock to a room – a fulfillment task is generated for delivery') + UI.flow(['Replenishment Request', 'Resource Allocation', 'Fulfillment Task'], 1) + '<div id="msg"></div>' + panel('Allocate Resource', '<div id="f"></div>') + panel('Latest Allocations', '<div id="tbl"></div>');
-    UI.form(el.querySelector('#f'), {
-      submitText: 'Allocate', resetText: 'Reset', initial: { item: p.item || '', qty: p.qty || '', room: p.room || '' },
-      fields: [{ name: 'item', label: 'Resource', type: 'select', options: INV().map(i => ({ value: i.name, label: `${i.name} (${i.qty} ${i.unit} available)` })) }, { name: 'qty', label: 'Quantity', type: 'number', rule: 'qty', min: 1 }, { name: 'room', label: 'Allocate To Room', type: 'select', options: UI.roomOptions() }, { name: 'purpose', label: 'Purpose / Remarks', type: 'textarea', rule: 'desc' }],
-      onSubmit: (v, f) => {
-        const it = INV().find(i => i.name === v.item);
-        if (+v.qty > it.qty) { f.showError('qty', `Only ${it.qty} ${it.unit} available in stock`); return; }
-        const room = store.rooms.find(r => String(r.number) === String(v.room));
-        it.qty -= +v.qty;
-        const al = { id: 'AL-' + store.nextId('', store.allocations, 0, 1000), item: it.name, qty: +v.qty, room: room.number, floor: room.floor, date: store.stamp(), by: 'Inventory Manager', status: 'Allocated' }; store.allocations.unshift(al);
-        const req = p.req ? store.replenishments.find(r => r.id === p.req) : null; if (req) req.status = 'Accepted';
-        const ful = { id: store.nextId('FUL', store.fulfillmentTasks, 3), requestId: req ? req.id : al.id, item: it.name, qty: +v.qty, floor: room.floor, assignedTo: '', status: 'Pending', created: store.today() }; store.fulfillmentTasks.unshift(ful);
-        store.notify(`${v.qty} ${it.name} allocated to room ${room.number}`); store.save(); Toast.success('Inventory allocated successfully');
-        el.querySelector('#msg').innerHTML = `<div class="alert alert-success">Allocation <b>${al.id}</b> done. Fulfillment task <b>${ful.id}</b> created.<span class="spacer"></span>${UI.go('Track Fulfillment', 'fulfillment', '', 'btn-outline btn-sm')}</div>`; f.reset(); dt.refresh();
-      }
-    });
-    const dt = UI.dataTable(el.querySelector('#tbl'), { rows: () => store.allocations.slice(0, 5), pageSize: 5, columns: [{ key: 'id', label: 'Allocation ID' }, { key: 'item', label: 'Resource' }, { key: 'qty', label: 'Qty' }, { key: 'room', label: 'Room' }, { key: 'date', label: 'Date', render: r => UI.fmtDate(r.date) }, { key: 'status', label: 'Status', render: r => badge(r.status) }] });
-  });
-
-  /* ---------- Allocation History ---------- */
-  Nav.register('allocation-history', 'Allocation History', IM, el => {
-    el.innerHTML = pageHeader('Resource Allocation History', 'Room / floor-wise asset tracking') + kpis([{ label: 'Total Allocations', value: store.allocations.length, icon: 'folder' }, { label: 'Rooms Allocated', value: new Set(store.allocations.map(a => a.room)).size, icon: 'door' }, { label: 'Total Units', value: store.allocations.reduce((a, b) => a + b.qty, 0), icon: 'package' }]) + '<div id="tbl"></div>';
-    UI.dataTable(el.querySelector('#tbl'), {
-      rows: () => store.allocations, pageSize: 10, search: { label: 'Search Resource', placeholder: 'Resource, room or ID', keys: ['item', 'room', 'id'] },
-      filters: [{ key: 'floor', label: 'Floor', options: [1, 2, 3, 4, 5].map(f => ({ value: f, label: 'Floor ' + f })), all: 'All Floors' }, { key: 'status', label: 'Status', options: ['Allocated', 'Reallocated', 'Returned'], all: 'All Status' }],
-      columns: [{ label: 'S. No.', render: (r, i) => i }, { key: 'id', label: 'Allocation ID' }, { key: 'item', label: 'Resource' }, { key: 'qty', label: 'Qty' }, { key: 'room', label: 'Allocated To (Room)' }, { key: 'floor', label: 'Floor' }, { key: 'date', label: 'Allocation Date & Time', render: r => UI.fmtDate(r.date) }, { key: 'by', label: 'Allocated By' }, { key: 'status', label: 'Status', render: r => badge(r.status) }]
-    });
-  });
-
-  /* ---------- Requests (all types) & US043 Replenishment ---------- */
-  function requestsPage(id, title, initialType) {
-    Nav.register(id, title, IM, el => {
-      const R = () => store.replenishments, c = s => R().filter(r => r.status === s).length;
-      el.innerHTML = pageHeader(title, 'View and process incoming inventory requests from different sources') + UI.flow(['Resource Shortage', 'Replenishment Request', 'Resource Allocation', 'Fulfillment Task'], 2) +
-        kpis([{ label: 'Total Requests', value: R().length, icon: 'file' }, { label: 'Pending', value: c('Pending'), tone: 'warning', icon: 'hourglass' }, { label: 'Accepted', value: c('Accepted') + c('Fulfilled'), tone: 'success', icon: 'checkCircle' }, { label: 'Rejected', value: c('Rejected'), tone: 'danger', icon: 'xCircle' }]) + '<div id="tbl"></div>';
-      const dt = UI.dataTable(el.querySelector('#tbl'), {
-        rows: R, pageSize: 8, initialFilters: initialType ? { type: initialType } : {}, search: { label: 'Search', placeholder: 'Request ID, item or source', keys: ['id', 'item', 'source', 'requestedBy'] },
-        filters: [{ key: 'type', label: 'Request Type', options: ['Resource Allocation', 'Replenishment', 'Inventory Transfer'], all: 'All Types' }, { key: 'source', label: 'Source', options: ['Room Inspection', 'Manual', 'Low Stock Alert'], all: 'All Sources' }, { key: 'status', label: 'Status', options: ['Pending', 'Accepted', 'Rejected', 'Fulfilled'], all: 'All Status' }],
-        columns: [{ key: 'id', label: 'Request ID' }, { key: 'type', label: 'Type' }, { key: 'item', label: 'Item' }, { key: 'qty', label: 'Qty' }, { key: 'floor', label: 'Floor', render: r => r.floor || 'Central' }, { key: 'source', label: 'Source' }, { key: 'date', label: 'Requested', render: r => UI.fmtDate(r.date) }, { key: 'status', label: 'Status', render: r => badge(r.status) },
-          { label: 'Actions', render: r => act('View', 'view', r.id) + (r.status === 'Pending' ? act('Accept', 'acc', r.id, 'btn-success-outline') + act('Reject', 'rej', r.id, 'btn-danger-outline') : '') + (r.status === 'Accepted' ? UI.go('Allocate', 'resource-allocation', `item=${encodeURIComponent(r.item)}&qty=${r.qty}&room=${r.room || ''}&req=${r.id}`, 'btn-outline btn-sm') : '') }],
-        onAction: (a, id, r) => {
-          if (a === 'view') return Modal.open({ title: 'Request ' + r.id, body: UI.kv({ Type: r.type, Item: r.item, Quantity: r.qty, Floor: r.floor || 'Central', Room: r.room || '—', 'Requested By': r.requestedBy, Source: r.source, Status: badge(r.status), Reason: esc(r.reason) }) });
-          if (a === 'acc') { r.status = 'Accepted'; const f = createFulfillment(r); store.notify(`Request ${r.id} accepted`); store.save(); Toast.success('Request accepted – fulfillment task ' + (f ? f.id : '') + ' created'); }
-          else { Modal.confirm({ title: 'Reject request', message: `Reject request <b>${esc(r.id)}</b>?`, danger: true, confirmText: 'Reject', onConfirm: () => { r.status = 'Rejected'; store.save(); Toast.success('Request rejected'); Nav.refresh(); } }); return; }
-          Nav.refresh();
+  /* ---------- Request: Replenishment Tracking | Fulfillment Tracking | Orders ---------- */
+  function acceptDialog(rq, done) {
+    const it = item(rq.itemId);
+    const m = Modal.form({
+      title: 'Accept Request ' + rq.id, submitText: 'Accept & Create Delivery Task',
+      intro: UI.kv({ Item: esc(rq.item), Requested: rq.qty, Floor: rq.floor, 'Requested By': `${esc(rq.requesterName)} (${esc(rq.requestedBy)})`, 'Central Stock': `${it.qty} ${esc(it.unit)}` }) + '<div id="stockMsg"></div>',
+      initial: { mode: 'Requested', qty: rq.qty },
+      fields: [
+        { name: 'mode', label: 'Quantity to Send', type: 'radio', options: [{ value: 'Requested', label: `Requested quantity (${rq.qty})` }, { value: 'Custom', label: 'Customize quantity' }], full: true },
+        { name: 'qty', label: 'Approved Quantity', type: 'number', min: 1 }
+      ],
+      onChange: (n, val, f) => { if (n === 'mode') { if (val === 'Requested') f.setValue('qty', rq.qty); f.form.querySelector('[name=qty]').readOnly = val === 'Requested'; } },
+      onSubmit: v => {
+        const qty = v.mode === 'Requested' ? rq.qty : +v.qty;
+        if (qty > it.qty) {
+          const box = m.body.querySelector('#stockMsg');
+          box.innerHTML = `<div class="threshold-alert" style="margin-top:12px"><span>Insufficient central stock – only <b>${it.qty}</b> ${esc(it.unit)} available. Raise a vendor order first.</span><button type="button" class="btn btn-sm btn-primary" id="po">Create Vendor Order</button></div>`;
+          box.querySelector('#po').onclick = () => { Modal.closeAll(); createReplenishment(it, () => Nav.go('requests', { tab: 'orders' })); };
+          Toast.error('Not enough stock in the central store');
+          return false;
         }
-      });
+        it.qty -= qty;
+        Object.assign(rq, { status: 'Accepted', approvedQty: qty, acceptedAt: stamp(), acceptedBy: me() });
+        const { task, res } = Engine.create({ templateId: Engine.MAP.delivery, floor: rq.floor, source: 'Inventory Delivery', sourceRef: rq.id, by: me(), description: `Deliver ${qty} ${rq.item} to floor ${rq.floor} store` + (rq.room ? ` (room ${rq.room})` : '') });
+        store.notify(`${rq.id} accepted – ${qty} ${rq.item} for floor ${rq.floor}. Delivery ${task.id} ${res.ok ? 'assigned to ' + res.staff.name : 'waiting for staff'}`, { roles: ['floorsupervisor', 'staffmanager', 'inventorymanager'], floors: [rq.floor] });
+        if (store.lowStock(it)) store.notify(`Low stock alert: ${it.name} (${it.qty} left)`, { roles: ['inventorymanager', 'superadmin'] });
+        store.save();
+        Toast.success(`Accepted – delivery ${task.id} ${res.ok ? 'auto-assigned to ' + res.staff.name : 'waiting for staff'}`);
+        done && done();
+      }
+    });
+    m.body.querySelector('[name=qty]').readOnly = true;
+  }
+  function rejectDialog(rq, done) {
+    Modal.form({
+      title: 'Reject Request ' + rq.id, submitText: 'Reject', cols: 1,
+      fields: [{ name: 'remarks', label: 'Reason for Rejection', type: 'textarea', rule: 'desc' }],
+      onSubmit: v => { Object.assign(rq, { status: 'Rejected', remarks: v.remarks }); store.notify(`${rq.id} (${rq.item}) rejected by Inventory Manager`, { roles: ['floorsupervisor', 'staffmanager'], floors: [rq.floor] }); store.save(); Toast.success('Request rejected'); done && done(); }
     });
   }
-  requestsPage('requests', 'Requests', '');
-  requestsPage('replenishment', 'Replenishment Requests', 'Replenishment');
-
-  /* ---------- US044 Resource Fulfillment Dashboard ---------- */
-  Nav.register('fulfillment', 'Fulfillment Tracking', IM, el => {
-    const F = () => store.fulfillmentTasks, c = s => F().filter(f => f.status === s).length;
-    el.innerHTML = pageHeader('Resource Fulfillment Dashboard', 'Track delivery of allocated and replenished resources') + kpis([{ label: 'Pending', value: c('Pending'), tone: 'warning' }, { label: 'In Progress', value: c('In Progress'), tone: 'info' }, { label: 'Delivered', value: c('Delivered'), tone: 'success' }]) + '<div id="tbl"></div>';
-    const dt = UI.dataTable(el.querySelector('#tbl'), {
-      rows: F, pageSize: 8, search: { placeholder: 'Search task, item', keys: ['id', 'item', 'requestId', 'assignedTo'] }, filters: [{ key: 'status', label: 'Status', options: ['Pending', 'In Progress', 'Delivered'], all: 'All Status' }],
-      columns: [{ key: 'id', label: 'Task' }, { key: 'requestId', label: 'Request' }, { key: 'item', label: 'Item' }, { key: 'qty', label: 'Qty' }, { key: 'floor', label: 'Floor', render: r => r.floor || 'Central' }, { key: 'assignedTo', label: 'Assigned To', render: r => esc(r.assignedTo || 'Not assigned') }, { key: 'status', label: 'Status', render: r => badge(r.status) },
-        { label: 'Actions', render: r => (r.status === 'Pending' ? act('Start', 'start', r.id) : '') + (r.status === 'In Progress' ? act('Mark Delivered', 'done', r.id, 'btn-success-outline') : '') }],
-      onAction: (a, id, r) => {
-        if (a === 'start') { r.status = 'In Progress'; Toast.success('Status updated successfully'); }
-        else { r.status = 'Delivered'; const rq = store.replenishments.find(x => x.id === r.requestId); if (rq) rq.status = 'Fulfilled'; Toast.success('Resource delivered successfully'); store.notify(`${r.item} delivered (${r.id})`); }
-        store.save(); Nav.refresh();
+  function orderView(o) {
+    Modal.open({ title: `${o.id} · ${o.item}`, body: UI.flow(ROADMAP, o.status === 'Cancelled' ? -1 : o.stage + (o.stage === 3 ? 1 : 0)) +
+      UI.kv({ Status: badge(o.status), Vendor: esc(o.vendor || 'Unassigned'), Ordered: `${o.qty} ${esc(o.unit)}`, Received: o.receivedQty, Type: o.type, 'Created By': esc(o.by) }) +
+      `<h4 style="margin:16px 0 8px">Timeline</h4><ul class="timeline">${o.timeline.slice().reverse().map(s => `<li><b>${esc(s.step)}</b> – ${esc(s.note || '')}<small>${esc(s.time)}</small></li>`).join('')}</ul>` });
+  }
+  function orderAction(a, o, done) {
+    const fin = msg => { store.save(); Toast.success(msg); done(); };
+    if (a === 'view') return orderView(o);
+    if (a === 'vendor') return Modal.form({
+      title: 'Assign Vendor – ' + o.id, submitText: 'Assign', cols: 1, initial: { vendor: (vendorFor(item(o.itemId)) || {}).id },
+      fields: [{ name: 'vendor', label: 'Vendor', type: 'select', options: store.vendors.map(x => ({ value: x.id, label: `${x.name} (${x.sector})` })) }],
+      onSubmit: v => { const vd = store.vendors.find(x => x.id === v.vendor); Object.assign(o, { vendorId: vd.id, vendor: vd.name, status: 'Pending', stage: 1 }); o.timeline.push({ step: 'Vendor Assigned', time: stamp(), note: vd.name }); fin(`${o.id} assigned to ${vd.name}`); }
+    });
+    if (a === 'process') { o.stage = 2; o.timeline.push({ step: 'Processing', time: stamp(), note: 'Confirmed by vendor' }); return fin(`${o.id} is processing`); }
+    if (a === 'receive') return Modal.form({
+      title: 'Receive Delivery – ' + o.id, submitText: 'Receive & Add to Stock', cols: 1, initial: { qty: o.qty },
+      intro: `<p class="muted" style="margin-top:0">Ordered <b>${o.qty} ${esc(o.unit)}</b>. Receiving less marks the order <b>Not Completed</b>.</p>`,
+      fields: [{ name: 'qty', label: 'Quantity Received', type: 'number', min: 0, rule: 'text', validate: v => (+v < 0 || +v > o.qty ? `Enter 0 – ${o.qty}` : '') }],
+      onSubmit: v => {
+        const q = +v.qty, it = item(o.itemId);
+        it.qty += q; Object.assign(o, { receivedQty: q, stage: 3, status: q >= o.qty ? 'Completed' : 'Not Completed', deliveredAt: stamp() });
+        o.timeline.push({ step: 'Delivered', time: stamp(), note: `Received ${q} of ${o.qty}` });
+        fin(`${q} ${it.unit} added to central stock – ${o.status}${store.lowStock(it) ? '' : ' · low stock alert cleared'}`);
       }
     });
-  });
+    if (a === 'cancel') return Modal.confirm({ title: 'Cancel order', message: `Cancel <b>${esc(o.id)}</b> (${o.qty} ${esc(o.item)})?`, danger: true, confirmText: 'Cancel Order', onConfirm: () => { o.status = 'Cancelled'; o.timeline.push({ step: 'Cancelled', time: stamp(), note: 'Cancelled by ' + me() }); fin(o.id + ' cancelled'); } });
+  }
 
-  /* ---------- US045 Assignment Integration View ---------- */
-  Nav.register('assignment-integration', 'Assignment Integration', IM, el => {
-    const staff = store.employees.filter(e => e.status === 'Active' && e.attendance === 'Present').sort((a, b) => b.scores.total - a.scores.total);
-    el.innerHTML = pageHeader('Assignment Integration View', 'Fulfillment tasks are routed through the same Assignment Engine as housekeeping tasks (static demo ranking)') +
-      UI.flow(['Fulfillment Task', 'Assignment Engine', 'Recommended Staff', 'Assigned'], 1) + '<div id="tbl"></div>';
-    const dt = UI.dataTable(el.querySelector('#tbl'), {
-      rows: () => store.fulfillmentTasks.filter(f => f.status !== 'Delivered'), pageSize: 8,
-      columns: [{ key: 'id', label: 'Task' }, { key: 'item', label: 'Item' }, { key: 'qty', label: 'Qty' }, { key: 'floor', label: 'Floor', render: r => r.floor || 'Central' }, { label: 'Engine Recommendation', sort: false, render: r => `<b>${esc(staff[0] ? staff[0].name : '—')}</b> <span class="muted">(score ${staff[0] ? staff[0].scores.total : '-'})</span>` }, { key: 'assignedTo', label: 'Assigned To', render: r => esc(r.assignedTo || 'Not assigned') },
-        { label: 'Actions', render: r => act('Assign Recommended', 'rec', r.id, 'btn-primary') + act('Choose Staff', 'pick', r.id) }],
-      onAction: (a, id, r) => {
-        if (a === 'rec') { r.assignedTo = staff[0].name; store.save(); Toast.success('Task assigned successfully'); dt.refresh(); return; }
-        Modal.form({ title: 'Choose Staff – ' + r.id, initial: { staff: r.assignedTo }, fields: [{ name: 'staff', label: 'Staff Member', type: 'select', options: staff.map(e => ({ value: e.name, label: `${e.name} – score ${e.scores.total}` })) }], submitText: 'Assign', onSubmit: v => { r.assignedTo = v.staff; store.save(); Toast.success('Task assigned successfully'); dt.refresh(); } });
-      }
-    });
-    el.insertAdjacentHTML('beforeend', panel('Staff Ranking (demo)', `<table class="mini-table"><thead><tr><th>Rank</th><th>Staff</th><th>Score</th></tr></thead><tbody>${staff.slice(0, 5).map((e, i) => `<tr><td>${i + 1}</td><td>${esc(e.name)}</td><td>${e.scores.total}</td></tr>`).join('')}</tbody></table>`));
+  Nav.register('requests', 'Request', IM, (el, p) => {
+    const tab = ['replenishment', 'fulfillment', 'orders'].includes(p.tab) ? p.tab : 'replenishment';
+    el.innerHTML = pageHeader('Request', 'Internal replenishment from floors (Floor Supervisor / Staff Manager) and external vendor orders') +
+      UI.tabsHtml([{ id: 'replenishment', label: 'Replenishment Tracking' }, { id: 'fulfillment', label: 'Fulfillment Tracking' }, { id: 'orders', label: 'Orders' }], tab) + '<div id="body"></div>';
+    UI.bindTabs(el, t => Nav.go('requests', { tab: t }));
+    const body = el.querySelector('#body'), again = () => Nav.render();
+    if (tab === 'replenishment') {
+      body.innerHTML = UI.flow(['Request Raised', 'Accepted (stock deducted)', 'Delivery Task Auto-Assigned', 'Delivered to Floor'], 1) + '<div id="tbl"></div>';
+      UI.dataTable(body.querySelector('#tbl'), {
+        rows: () => store.requests, pageSize: 10, search: { placeholder: 'Search request, item, requester', keys: ['id', 'item', 'requesterName'] },
+        filters: [{ key: 'status', label: 'Status', options: ['Pending', 'Accepted', 'Delivered', 'Rejected'], all: 'All Status' }, { key: 'requestedBy', label: 'Requested By', options: ['Floor Supervisor', 'Staff Manager'], all: 'All' }, { key: 'floor', label: 'Floor', options: ['1', '2', '3', '4', '5'], all: 'All Floors' }],
+        columns: [{ key: 'id', label: 'Request ID' }, { key: 'item', label: 'Item' }, { key: 'qty', label: 'Requested' }, { key: 'approvedQty', label: 'Approved', render: r => r.approvedQty || '—' }, { key: 'floor', label: 'Floor' },
+          { key: 'requesterName', label: 'Requested By', render: r => `${esc(r.requesterName)}<div class="muted" style="font-size:12px">${esc(r.requestedBy)}${r.source !== 'Manual' ? ' · ' + esc(r.source) : ''}</div>` },
+          { key: 'date', label: 'Date', render: r => UI.fmtDate(r.date) }, { key: 'status', label: 'Status', render: r => badge(r.status) },
+          { label: 'Actions', sort: false, render: r => (r.status === 'Pending' ? `<div class="row" style="gap:6px;flex-wrap:nowrap">${act('Accept', 'acc', r.id, 'btn-primary')}${act('Reject', 'rej', r.id, 'btn-danger-outline')}</div>` : act('View', 'view', r.id)) }],
+        onAction: (a, id, r) => {
+          if (a === 'acc') return acceptDialog(r, again);
+          if (a === 'rej') return rejectDialog(r, again);
+          const t = store.tasks.find(x => x.source === 'Inventory Delivery' && x.sourceRef === r.id);
+          Modal.open({ title: 'Request ' + r.id, body: UI.kv({ Item: esc(r.item), Requested: r.qty, Approved: r.approvedQty || '—', Floor: r.floor, Room: r.room || '—', 'Requested By': `${esc(r.requesterName)} (${esc(r.requestedBy)})`, Reason: esc(r.reason), Status: badge(r.status), Remarks: esc(r.remarks || '—'), 'Delivery Task': t ? `${esc(t.id)} · ${badge(t.status)} · ${esc(t.assignedTo || 'Waiting for staff')}` : '—' }) });
+        }
+      });
+    } else if (tab === 'fulfillment') {
+      const D = () => store.tasks.filter(t => t.source === 'Inventory Delivery');
+      body.innerHTML = kpis([{ label: 'Deliveries', value: D().length, icon: 'truck' }, { label: 'Waiting for Staff', value: D().filter(t => t.status === 'Waiting').length, icon: 'hourglass', tone: 'warning' }, { label: 'In Transit', value: D().filter(t => ['Assigned', 'In Progress'].includes(t.status)).length, icon: 'refresh', tone: 'info' }, { label: 'Delivered', value: D().filter(t => t.status === 'Completed').length, icon: 'checkCircle', tone: 'success' }]) + '<div id="tbl"></div>';
+      UI.dataTable(body.querySelector('#tbl'), {
+        rows: () => D().map(t => { const r = store.requests.find(x => x.id === t.sourceRef) || {}; return Object.assign({}, t, { item: r.item, qty: r.approvedQty }); }), pageSize: 10,
+        search: { placeholder: 'Search task, item, staff', keys: ['id', 'sourceRef', 'item', 'assignedTo'] }, filters: [{ key: 'status', label: 'Status', options: ['Waiting', 'Assigned', 'In Progress', 'Completed'], all: 'All Status' }],
+        columns: [{ key: 'id', label: 'Task ID' }, { key: 'sourceRef', label: 'Request' }, { key: 'item', label: 'Item' }, { key: 'qty', label: 'Qty' }, { key: 'floor', label: 'To Floor' },
+          { key: 'assignedTo', label: 'Delivered By (score)', render: Shared.assigneeCell }, { key: 'status', label: 'Status', render: Shared.statusCell }, { key: 'due', label: 'Deadline', render: Shared.dueCell }]
+      });
+    } else {
+      const O = store.orders;
+      body.innerHTML = kpis(['Unassigned', 'Pending', 'Completed', 'Not Completed', 'Cancelled'].map((s, i) => ({ label: s, value: O.filter(o => o.status === s).length, icon: ['user', 'hourglass', 'checkCircle', 'alert', 'xCircle'][i], tone: ['', 'warning', 'success', 'danger', ''][i] }))) + '<div id="tbl"></div>';
+      const dt = UI.dataTable(body.querySelector('#tbl'), {
+        rows: () => store.orders, pageSize: 10, search: { placeholder: 'Search order, item, vendor', keys: ['id', 'item', 'vendor'] },
+        filters: [{ key: 'status', label: 'Status', options: ['Unassigned', 'Pending', 'Completed', 'Not Completed', 'Cancelled'], all: 'All Status' }, { key: 'type', label: 'Type', options: ['Default', 'Customize'], all: 'All Types' }],
+        columns: [{ key: 'id', label: 'Order ID' }, { key: 'item', label: 'Item' }, { key: 'qty', label: 'Ordered', render: o => `${o.qty} ${esc(o.unit)}` }, { key: 'receivedQty', label: 'Received' }, { key: 'vendor', label: 'Vendor', render: o => esc(o.vendor || 'Unassigned') },
+          { key: 'stage', label: 'Roadmap', render: o => (o.status === 'Cancelled' ? '<span class="muted">Cancelled</span>' : esc(ROADMAP[o.stage])) }, { key: 'status', label: 'Status', render: o => badge(o.status) },
+          { label: 'Actions', sort: false, render: o => {
+            const b = [act('View', 'view', o.id)];
+            if (o.status === 'Unassigned') b.push(act('Assign Vendor', 'vendor', o.id, 'btn-primary'));
+            if (o.status === 'Pending' && o.stage === 1) b.push(act('Mark Processing', 'process', o.id, 'btn-primary'));
+            if (o.status === 'Pending' && o.stage === 2) b.push(act('Receive', 'receive', o.id, 'btn-primary'));
+            if (['Unassigned', 'Pending'].includes(o.status)) b.push(act('Cancel', 'cancel', o.id, 'btn-danger-outline'));
+            return `<div class="row" style="gap:6px;flex-wrap:nowrap">${b.join('')}</div>`;
+          } }],
+        onAction: (a, id, o) => orderAction(a, o, again)
+      });
+      if (p.q) { dt.state.q = p.q; body.querySelector('.dt-q').value = p.q; dt.refresh(); }
+    }
   });
 })();

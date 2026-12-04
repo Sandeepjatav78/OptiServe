@@ -1,60 +1,60 @@
-# OptiServe Hospitality – Sprint 1 Frontend Prototype
+# OptiServe Hospitality – Frontend Prototype
 
 **Right People + Right Resources + Right Time**
 
-A complete, clickable, frontend-only prototype (HTML5 + CSS3 + vanilla JavaScript – no frameworks, no backend).
+A clickable, frontend-only hotel operations prototype (HTML5 + CSS3 + vanilla JavaScript – no frameworks, no backend).
+Its core is the **Auto-Assignment Engine**: every task is assigned automatically to the best staff member. There are no staff lists or "Assign" buttons anywhere.
 
 ## Run it
-Just open `index.html` in a browser (Chrome / Edge / Firefox). No build step, no server needed.
-(Optional: `python3 -m http.server 8000` and visit http://localhost:8000.)
+Open `index.html` in a browser – no build step. (Optional: `python3 -m http.server 8000`.) Hosted on Vercel from `main`.
 
 ## Demo logins (password for all: `123`)
-| Role | Username |
-|---|---|
-| Super Admin | `superadmin` |
-| Staff Manager | `staffmanager` |
-| Receptionist | `receptionist` |
-| Floor Supervisor | `floorsupervisor` |
-| Inventory Manager | `inventorymanager` |
-| Control Room Supervisor | `controlroom` |
+| Role | Username | Scope |
+|---|---|---|
+| Super Admin | `superadmin` | whole hotel |
+| Staff Manager | `staffmanager` | workforce |
+| Receptionist | `receptionist` | front desk |
+| Floor Supervisor | `floorsupervisor` | Floors 1 & 2 (Rahul Sharma) |
+| Floor Supervisor | `floorsupervisor2` | Floors 3 & 4 (Meera Iyer) |
+| Floor Supervisor | `floorsupervisor3` | Floor 5 (Arjun Reddy) |
+| Inventory Manager | `inventorymanager` | central store + vendors |
+| Control Room Supervisor | `controlroom` | energy + maintenance |
 
-The login page has one-click buttons that fill these in. Header menu → **Reset Demo Data** restores the seed data.
+Header menu → **Reset Demo Data** restores the seed data (demo tasks are re-assigned by the engine against the current clock).
+
+## The Auto-Assignment Engine (`js/engine.js`)
+* **Eligibility:** Active · Present · shift running · has a required skill (primary or secondary) · fewer than 3 open tasks · enough shift time left (task duration + 15 min) · not excluded by an escalation. No match → the task **waits**.
+* **Five scores (0–100):** Skill (primary 100 / secondary 60), Floor Proximity, Pending Workload, Remaining Shift Buffer, Room Priority (task priority + room type; orders the waiting queue and favours faster staff for urgent rooms).
+* **Two modes (weights read-only):** Skill Priority 40/15/15/15/15 · Turnaround Time Priority 15/25/25/20/15 (skill / proximity / workload / buffer / room priority). Super Admin and Staff Manager can switch.
+* **Waiting queue** re-runs on new task, task completed, staff marked Present, shift start and escalation. Unassigned longer than 15 min (configurable) → alert to the Staff Manager.
+* **Escalation** (Floor Supervisor, also for overdue tasks) re-runs the engine excluding previous staff. **Emergency override**: Staff Manager only, reason logged.
+* Floor Supervisors mark **Start / Complete** on behalf of staff. Every task shows its score breakdown.
+
+## Portals
+| Role | Pages |
+|---|---|
+| Super Admin | Dashboard (unified operations) · User Management (one role per user, 1–2 floors for supervisors) · Tasks (templates, check-out generation, SLA) · Assignments · Workforce Analytics · Inventory Analytics |
+| Staff Manager | Dashboard · Employee Management (skills + home floor) · Shift Schedule · Attendance & Live Status · Assignments (+ alerts, override) · Workforce Analytics |
+| Receptionist | Dashboard · Check-In · Check-Out · Service Requests · Generated Tasks · Room Status · Guest History |
+| Floor Supervisor | Dashboard · Tasks (monitor, deadlines, new task) · Escalations · Staff (live, read-only) · Room Inspection (auto follow-ups) · Inventory (floor stock + requests) – all scoped to own floors |
+| Inventory Manager | Dashboard · Inventory Overview (location filter) · Low Stock Alerts (Create Replenishment: Default / Customize) · Request (Replenishment Tracking · Fulfillment Tracking · Orders) · Analytics |
+| Control Room | Dashboard · Energy Monitoring · Maintenance (auto-assigned by skill) |
 
 ## Structure
 ```
 index.html
 css/        global.css  dashboard.css  forms.css  tables.css  modal.css
-js/         store.js  auth.js  navigation.js  validation.js  ui.js  main.js
+js/         icons.js  store.js  engine.js  validation.js  auth.js  ui.js  navigation.js  main.js
 components/ header.js  sidebar.js  footer.js  modal.js  toast.js
-pages/      admin.js  receptionist.js  staffmanager.js  supervisor.js  inventory.js  controlroom.js  analytics.js
+pages/      shared.js  admin.js  receptionist.js  staffmanager.js  supervisor.js  inventory.js  controlroom.js  analytics.js
 ```
-* **store.js** – the single global "frontend database" (users, roles, employees, competencies, shifts, rooms, occupancy, tasks, assignments, inventory, replenishments, fulfillmentTasks, serviceRequests, maintenanceRequests, energyReadings, taskTemplates + inspections, escalations, reports, allocations, config). Seeded with 20 employees / users / tasks / inventory items, 10 service requests / maintenance requests / energy records and 50 rooms. Persisted in `localStorage`.
-* **auth.js** – hard-coded credentials; session + role kept in `sessionStorage`.
-* **navigation.js** – hash router (`#/route?param=x`), role-based menus, **ACCESS DENIED** screen for unauthorised routes (try pasting another role's URL).
-* **ui.js** – reusable KPI cards, badges, data tables (search / filters / sorting / pagination), validated form builder, charts.
-* **validation.js** – Name, Email, 10-digit contact number, Quantity > 0, Date, Description (min 10), etc. Messages appear under each field.
+* **store.js** – the global "frontend database" (localStorage `optiserve_store_v2`). Sprint 2: swap the arrays for REST calls.
+* **engine.js** – assignment engine, task lifecycle (create / start / complete / escalate / override) and waiting queue.
+* **shared.js** – task cells, task details page, escalation / completion / override dialogs and the Assignments page.
 
-## Screens (US001–US050)
-| Role | Screens |
-|---|---|
-| Common | US001 Login |
-| Super Admin | US002 User Management (+create/edit), US003 Roles & Permissions, US004 Account Status, US005 Task Templates, US006 Task Configuration / Create Template, US019 Assignment Engine Config, US020 Assignment Mode, US050 Unified Operations Dashboard, Workforce & Inventory Analytics |
-| Receptionist | Dashboard, US007 Check-In, US008 Check-Out, US009 Service Requests, US010 Generated Tasks, Room Status, Guest History |
-| Staff Manager | US011 Employees, US012/013 Competencies (Primary/Secondary tabs), US014 Shifts, US015 Attendance, US016 Competency Verification, US017 Availability Validation, US018 Workload Evaluation, US049 Workforce Analytics, Engine Settings |
-| Floor Supervisor | US021 Shift Availability, US022 Shift-End Guardrail, US023 Task Assignment, US024 Staff Recommendation, US025 Task Creation, US026 Monitoring, US027 Details, US028 Status Update (modal), US029 Completion, US030 Deadlines, US031 Escalation, US032 Priority Escalation, US033 Exclusions, US034 Reassignment, US035 Room Inspection, US036 Damage Report, US037 Resource Shortage, US038 Maintenance Issue, Inventory Requests |
-| Inventory Manager | Dashboard, US039 Floor Inventory, US040 Sync View, US041 Hotel Inventory, Low Stock, US042 Allocation, Allocation History, Requests, US043 Replenishment, US044 Fulfillment, US045 Assignment Integration |
-| Control Room | Dashboard, US046 Energy Entry, US047 Monitoring, US048 Maintenance Request, Maintenance Tracking |
-
-## Connected workflows (try them end to end)
-1. **Housekeeping** – Receptionist *Check-Out* → task generated → Supervisor *Task Assignment* → *Staff Recommendation* → assign → *Task Monitoring* → *Status Update* → *Completion* → *Room Inspection*.
-2. **Resource** – Room Inspection (tick "Missing Towels") → *Resource Shortage* → replenishment request → Inventory Manager *Requests* → accept / *Resource Allocation* → *Fulfillment* task.
-3. **Maintenance** – Room Inspection (tick "Maintenance Issue") → *Maintenance Issue* → request appears on the Control Room dashboard / tracking.
-4. **Energy** – Control Room *Energy Entry* with a high reading → threshold alert → *Maintenance Request* (pre-filled) → tracking.
-5. **Escalation** – Task Monitoring → *Escalate* → *Priority Escalation* (raise priority) → *Reassignment*.
-
-## Sprint 1 scope notes
-* The Assignment Engine is **visual only** – the ranking/scores in Staff Recommendation are static demo data. No forecasting, no real analytics, no real authentication.
-* A few trivial UI-state updates exist so data visibly flows between screens (e.g. stock decreases on allocation, energy status label from a threshold comparison). These are demonstration behaviours, not business rules.
-
-## Ready for Sprint 2
-All pages read/write only through `store.<collection>`. To integrate a backend, replace the arrays and `store.save()` in `js/store.js` with REST calls (e.g. `fetch('/api/tasks')`) – page code stays unchanged apart from awaiting the data.
+## Workflows to try
+1. **Check-out** → Room Cleaning task auto-assigned (message names the staff) → Supervisor Start / Complete → Room Inspection.
+2. **Inspection** with "Missing Towels" + "Maintenance Issue" → inventory request + maintenance task created automatically.
+3. **Inventory** → accept a floor request (central stock deducted) → delivery task auto-assigned → completion adds floor stock.
+4. **Low stock** → Create Replenishment → vendor order → Processing → Receive (short delivery = Not Completed).
+5. **Staff Manager** marks an absent staff Present → waiting tasks get assigned instantly.

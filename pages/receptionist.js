@@ -4,19 +4,24 @@
   const R = ['receptionist'];
   const hhmm = () => new Date().toTimeString().slice(0, 5);
   const activeBookings = () => store.occupancy.filter(b => b.status === 'Checked-In');
+  const linked = sr => store.tasks.find(t => t.sourceRef === sr.id);
+  const srStatus = sr => { const t = linked(sr); return t ? t.status : 'New'; };
+  const srRows = () => store.serviceRequests.map(sr => { const t = linked(sr); return Object.assign({}, sr, { status: srStatus(sr), taskId: t ? t.id : '', assignedTo: t ? t.assignedTo : '' }); });
+  /** Message shown after a task is generated: who the engine picked, or that it is waiting. */
+  const assignedMsg = (t, res) => (res.ok ? `Task <b>${t.id}</b> was auto-assigned to <b>${esc(res.staff.name)}</b> (score ${res.score}).` : `Task <b>${t.id}</b> is <b>waiting for staff</b> – ${esc(res.reason)}. It will be assigned automatically.`);
 
   Dashboards.receptionist = el => {
     const today = store.today();
     const checkedInToday = store.occupancy.filter(b => b.checkIn === today && b.status === 'Checked-In').length + store.activities.filter(a => a.action === 'Check-In').length;
     const checkedOutToday = store.occupancy.filter(b => b.status === 'Checked-Out' && b.checkOut === today).length + 1;
-    const pending = store.serviceRequests.filter(s => ['New', 'Assigned', 'In Progress'].includes(s.status)).length;
+    const pending = store.serviceRequests.filter(s => srStatus(s) !== 'Completed').length;
     el.innerHTML = pageHeader('Receptionist Dashboard', 'Front-desk overview') +
       kpis([{ label: 'Checked-In Today', value: checkedInToday, icon: 'login', tone: 'info', go: 'checkin' }, { label: 'Checked-Out Today', value: checkedOutToday, icon: 'door', go: 'checkout' },
         { label: 'Active Guests', value: activeBookings().length, icon: 'users', tone: 'success', go: 'guest-history' }, { label: 'Available Rooms', value: store.rooms.filter(r => r.status === 'Available').length, icon: 'bed', tone: 'success', go: 'room-status' },
         { label: 'Occupied Rooms', value: store.rooms.filter(r => r.status === 'Occupied').length, icon: 'key', tone: 'gold', go: 'room-status' }, { label: 'Pending Requests', value: pending, icon: 'wrench', tone: 'warning', go: 'service-requests' }]) +
       '<div class="grid-2"><div>' + panel('Quick Actions', `<div class="quick-actions">${UI.go('New Check-In', 'checkin')}${UI.go('New Check-Out', 'checkout')}${UI.go('Create Service Request', 'service-requests')}${UI.go('Search Guest', 'guest-history')}${UI.go('Generated Tasks', 'generated-tasks')}${UI.go('Room Status', 'room-status')}</div>`) +
       panel('Recent Activities', `<table class="mini-table"><thead><tr><th>Time</th><th>Guest Name</th><th>Action</th><th>Room No.</th></tr></thead><tbody>${store.activities.slice(0, 6).map(a => `<tr><td>${esc(a.time)}</td><td>${esc(a.guest)}</td><td>${esc(a.action)}</td><td>${esc(a.room)}</td></tr>`).join('')}</tbody></table>`) +
-      '</div><div>' + panel('Recent Requests', `<table class="mini-table"><thead><tr><th>Request ID</th><th>Room No.</th><th>Type</th><th>Status</th></tr></thead><tbody>${store.serviceRequests.slice(0, 7).map(s => `<tr><td>${esc(s.id)}</td><td>${esc(s.room)}</td><td>${esc(s.category)}</td><td>${badge(s.status)}</td></tr>`).join('')}</tbody></table>`, UI.go('View all', 'service-requests', '', 'btn-outline btn-sm')) + '</div></div>';
+      '</div><div>' + panel('Recent Requests', `<table class="mini-table"><thead><tr><th>Request ID</th><th>Room No.</th><th>Type</th><th>Status</th></tr></thead><tbody>${srRows().slice(0, 7).map(s => `<tr><td>${esc(s.id)}</td><td>${esc(s.room)}</td><td>${esc(s.category)}</td><td>${badge(s.status)}</td></tr>`).join('')}</tbody></table>`, UI.go('View all', 'service-requests', '', 'btn-outline btn-sm')) + '</div></div>';
   };
 
   /* ---------- US007 Guest Check-In ---------- */
@@ -49,7 +54,7 @@
 
   /* ---------- US008 Guest Check-Out ---------- */
   Nav.register('checkout', 'Guest Check-Out', R, el => {
-    el.innerHTML = pageHeader('Guest Check-Out', 'Verify and complete guest departure. A housekeeping task is generated automatically.') + UI.flow(['Guest Check-Out', 'Generated Task', 'Task Assignment', 'Task Monitoring', 'Completion', 'Room Inspection'], 0) +
+    el.innerHTML = pageHeader('Guest Check-Out', 'Verify and complete guest departure. A housekeeping task is generated automatically.') + UI.flow(['Guest Check-Out', 'Task Generated', 'Auto-Assigned', 'Completed', 'Room Inspection'], 0) +
       '<div id="msg"></div><div id="detail"></div>' + panel('In-house Guests', '<div id="tbl"></div>');
     const detail = el.querySelector('#detail'), msg = el.querySelector('#msg');
     function show(b) {
@@ -66,9 +71,9 @@
         b.status = 'Checked-Out'; b.checkOut = store.today();
         const room = store.rooms.find(r => r.number === b.room); if (room) { room.status = 'Cleaning'; room.guest = ''; }
         let taskMsg = '';
-        if (store.config.taskConfig.autoGenerateOnCheckout === 'Enabled') {
-          const t = { id: store.nextId('TSK', store.tasks, 3), name: 'Room Cleaning', category: 'Housekeeping', room: b.room, priority: store.config.taskConfig.defaultPriority, status: 'Unassigned', assignedTo: '', due: store.today() + ' ' + new Date(Date.now() + 36e5).toTimeString().slice(0, 5), created: store.stamp(), source: 'Check-Out', description: 'Post check-out cleaning for room ' + b.room + '.', deadlineState: 'On Track', history: [] };
-          store.addHistory(t, 'Task auto-generated on guest check-out'); store.tasks.unshift(t); taskMsg = ` Housekeeping task <b>${t.id}</b> was generated and is waiting for assignment.`;
+        if (store.config.autoGenerateOnCheckout === 'Enabled') {
+          const { task: t, res } = Engine.create({ templateId: Engine.MAP.checkout, room: b.room, source: 'Check-Out', sourceRef: b.id, by: Auth.session().name, description: 'Post check-out cleaning for room ' + b.room });
+          taskMsg = ' ' + assignedMsg(t, res);
         }
         store.activities.unshift({ time: hhmm(), guest: b.guest, action: 'Check-Out', room: b.room }); store.notify(`${b.guest} checked out of room ${b.room}`); store.save();
         Toast.success('Guest checked out successfully'); detail.innerHTML = '';
@@ -85,44 +90,44 @@
 
   /* ---------- US009 Service request ---------- */
   Nav.register('service-requests', 'Service Requests', R, el => {
-    el.innerHTML = pageHeader('Guest Service Requests', 'Log a request for an in-house guest. A task is generated for the floor team.') + '<div id="msg"></div>' + panel('Create Service Request', '<div id="f"></div>') + panel('Recent Requests', '<div id="tbl"></div>');
+    el.innerHTML = pageHeader('Guest Service Requests', 'Log a request for an in-house guest. A task is generated and auto-assigned to the best staff member.') + '<div id="msg"></div>' + panel('Create Service Request', '<div id="f"></div>') + panel('Recent Requests', '<div id="tbl"></div>');
     const rooms = () => activeBookings().map(b => ({ value: b.room, label: `${b.room} – ${b.guest}` }));
     const api = UI.form(el.querySelector('#f'), {
       submitText: 'Submit Request', resetText: 'Reset',
       fields: [
         { name: 'room', label: 'Room Number', type: 'select', options: rooms(), placeholder: 'Select occupied room' }, { name: 'guest', label: 'Guest Name', readonly: true, placeholder: 'Auto-filled from room' },
-        { name: 'category', label: 'Request Category', type: 'select', options: ['Extra Towels', 'Cleaning', 'AC Issue', 'TV Issue', 'Laundry', 'Room Service', 'Extra Pillows', 'Minibar Refill', 'Wake-up Call', 'Late Checkout'] },
-        { name: 'priority', label: 'Priority', type: 'select', options: ['Low', 'Medium', 'High'] }, { name: 'description', label: 'Description', type: 'textarea', rule: 'desc' }
+        { name: 'category', label: 'Request Category', type: 'select', options: Object.keys(Engine.MAP.service) },
+        { name: 'priority', label: 'Priority', type: 'select', options: Engine.PRIORITIES }, { name: 'description', label: 'Description', type: 'textarea', rule: 'desc' }
       ],
       onChange: (n, v, f) => { if (n === 'room') { const b = activeBookings().find(x => String(x.room) === String(v)); f.setValue('guest', b ? b.guest : ''); f.showError('guest', ''); } },
       onSubmit: (v, f) => {
-        const sr = { id: store.nextId('SR', store.serviceRequests, 3), room: +v.room, guest: v.guest, category: v.category, priority: v.priority, description: v.description, status: 'New', created: store.stamp() };
+        const room = store.rooms.find(r => r.number === +v.room);
+        const sr = { id: store.nextId('SR', store.serviceRequests, 3), room: +v.room, floor: room.floor, guest: v.guest, category: v.category, priority: v.priority, description: v.description, created: store.stamp() };
         store.serviceRequests.unshift(sr);
-        const cat = ['AC Issue', 'TV Issue'].includes(v.category) ? 'Maintenance' : 'Guest Service';
-        const t = { id: store.nextId('TSK', store.tasks, 3), name: v.category, category: cat, room: +v.room, priority: v.priority, status: 'Unassigned', assignedTo: '', due: store.today() + ' ' + new Date(Date.now() + 36e5).toTimeString().slice(0, 5), created: store.stamp(), source: 'Service Request', description: v.description, deadlineState: 'On Track', history: [] };
-        store.addHistory(t, 'Task generated from service request ' + sr.id); store.tasks.unshift(t);
+        const { task: t, res } = Engine.create({ templateId: Engine.MAP.service[v.category], room: +v.room, priority: v.priority, source: 'Service Request', sourceRef: sr.id, by: Auth.session().name, description: v.category + ' – ' + v.description });
         store.activities.unshift({ time: hhmm(), guest: v.guest, action: 'Service Request', room: v.room }); store.notify(`Service request ${sr.id} raised for room ${v.room}`); store.save();
         Toast.success('Request submitted successfully');
-        el.querySelector('#msg').innerHTML = `<div class="alert alert-success">Request <b>${sr.id}</b> submitted and task <b>${t.id}</b> generated.<span class="spacer"></span>${UI.go('View Generated Tasks', 'generated-tasks', '', 'btn-outline btn-sm')}</div>`;
+        el.querySelector('#msg').innerHTML = `<div class="alert ${res.ok ? 'alert-success' : 'alert-warning'}">Request <b>${sr.id}</b> submitted. ${assignedMsg(t, res)}<span class="spacer"></span>${UI.go('View Generated Tasks', 'generated-tasks', '', 'btn-outline btn-sm')}</div>`;
         f.reset(); dt.refresh();
       }
     });
     const dt = UI.dataTable(el.querySelector('#tbl'), {
-      rows: () => store.serviceRequests, pageSize: 6, search: { placeholder: 'Search request', keys: ['id', 'room', 'category', 'guest'] },
-      filters: [{ key: 'status', label: 'Status', options: ['New', 'Assigned', 'In Progress', 'Resolved'], all: 'All Status' }, { key: 'priority', label: 'Priority', options: ['Low', 'Medium', 'High'], all: 'All Priorities' }],
-      columns: [{ key: 'id', label: 'Request ID' }, { key: 'room', label: 'Room' }, { key: 'guest', label: 'Guest' }, { key: 'category', label: 'Category' }, { key: 'priority', label: 'Priority', render: r => badge(r.priority) }, { key: 'status', label: 'Status', render: r => badge(r.status) }]
+      rows: srRows, pageSize: 6, search: { placeholder: 'Search request', keys: ['id', 'room', 'category', 'guest', 'assignedTo'] },
+      filters: [{ key: 'status', label: 'Status', options: ['Waiting', 'Assigned', 'In Progress', 'Completed'], all: 'All Status' }, { key: 'priority', label: 'Priority', options: Engine.PRIORITIES, all: 'All Priorities' }],
+      columns: [{ key: 'id', label: 'Request ID' }, { key: 'room', label: 'Room' }, { key: 'guest', label: 'Guest' }, { key: 'category', label: 'Category' }, { key: 'priority', label: 'Priority', render: r => badge(r.priority) },
+        { key: 'taskId', label: 'Task' }, { key: 'assignedTo', label: 'Assigned To', render: r => esc(r.assignedTo || (r.status === 'Waiting' ? 'Waiting for staff' : '—')) }, { key: 'status', label: 'Status', render: r => badge(r.status) }]
     });
   });
 
   /* ---------- US010 Generated Tasks Dashboard ---------- */
   Nav.register('generated-tasks', 'Generated Tasks', R, el => {
     const gen = () => store.tasks.filter(t => ['Check-Out', 'Service Request'].includes(t.source));
-    el.innerHTML = pageHeader('Generated Tasks Dashboard', 'Tasks created automatically from check-outs and guest service requests') +
-      kpis([{ label: 'Total Generated', value: gen().length, icon: 'file' }, { label: 'Awaiting Assignment', value: gen().filter(t => t.status === 'Unassigned').length, tone: 'warning', icon: 'hourglass' }, { label: 'In Progress', value: gen().filter(t => ['Assigned', 'In Progress'].includes(t.status)).length, tone: 'info', icon: 'refresh' }, { label: 'Completed', value: gen().filter(t => t.status === 'Completed').length, tone: 'success', icon: 'checkCircle' }]) + '<div id="tbl"></div>';
+    el.innerHTML = pageHeader('Generated Tasks Dashboard', 'Tasks created from check-outs and guest service requests – each one is auto-assigned by the engine') +
+      kpis([{ label: 'Total Generated', value: gen().length, icon: 'file' }, { label: 'Waiting for Staff', value: gen().filter(t => t.status === 'Waiting').length, tone: 'warning', icon: 'hourglass' }, { label: 'In Progress', value: gen().filter(t => ['Assigned', 'In Progress'].includes(t.status)).length, tone: 'info', icon: 'refresh' }, { label: 'Completed', value: gen().filter(t => t.status === 'Completed').length, tone: 'success', icon: 'checkCircle' }]) + '<div id="tbl"></div>';
     UI.dataTable(el.querySelector('#tbl'), {
       rows: gen, pageSize: 8, search: { placeholder: 'Search task, room', keys: ['id', 'name', 'room', 'assignedTo'] },
-      filters: [{ key: 'source', label: 'Source', options: ['Check-Out', 'Service Request'], all: 'All Sources' }, { key: 'status', label: 'Status', options: ['Unassigned', 'Assigned', 'In Progress', 'On Hold', 'Escalated', 'Completed'], all: 'All Status' }],
-      columns: [{ key: 'id', label: 'Task ID' }, { key: 'name', label: 'Task' }, { key: 'room', label: 'Room' }, { key: 'source', label: 'Source' }, { key: 'priority', label: 'Priority', render: r => badge(r.priority) }, { key: 'status', label: 'Status', render: r => badge(r.status) }, { key: 'assignedTo', label: 'Assigned To', render: r => esc(r.assignedTo || 'Not assigned') }, { key: 'created', label: 'Created', render: r => UI.fmtDate(r.created) }]
+      filters: [{ key: 'source', label: 'Source', options: ['Check-Out', 'Service Request'], all: 'All Sources' }, { key: 'status', label: 'Status', options: ['Waiting', 'Assigned', 'In Progress', 'Completed'], all: 'All Status' }],
+      columns: [{ key: 'id', label: 'Task ID' }, { key: 'name', label: 'Task' }, { key: 'room', label: 'Room' }, { key: 'source', label: 'Source' }, { key: 'priority', label: 'Priority', render: r => badge(r.priority) }, { key: 'status', label: 'Status', render: r => badge(r.status) }, { key: 'assignedTo', label: 'Assigned To', render: r => esc(r.assignedTo || 'Waiting for staff') }, { key: 'created', label: 'Created', render: r => UI.fmtDate(r.created) }]
     });
   });
 

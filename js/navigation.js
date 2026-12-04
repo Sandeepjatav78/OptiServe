@@ -8,15 +8,9 @@ const Nav = (function () {
       { id: 'dashboard', label: 'Dashboard', icon: 'home' },
       { group: 'Administration' },
       { id: 'users', label: 'User Management', icon: 'users' },
-      { id: 'roles', label: 'Roles & Permissions', icon: 'shield' },
-      { id: 'account-status', label: 'Account Status', icon: 'lock' },
-      { group: 'Configuration' },
-      { id: 'templates', label: 'Task Templates', icon: 'clipboard' },
-      { id: 'task-config', label: 'Task Configuration', icon: 'sliders' },
-      { id: 'engine', label: 'Assignment Engine', icon: 'cpu' },
-      { id: 'assignment-mode', label: 'Assignment Mode', icon: 'shuffle' },
-      { group: 'Reports & Analytics' },
-      { id: 'unified', label: 'Unified Operations', icon: 'chart' },
+      { id: 'task-setup', label: 'Tasks', icon: 'clipboard' },
+      { id: 'assignments', label: 'Assignments', icon: 'cpu', also: ['task-details'] },
+      { group: 'Analytics' },
       { id: 'workforce-analytics', label: 'Workforce Analytics', icon: 'trending' },
       { id: 'inventory-analytics', label: 'Inventory Analytics', icon: 'package' }
     ],
@@ -24,16 +18,11 @@ const Nav = (function () {
       { id: 'dashboard', label: 'Dashboard', icon: 'home' },
       { group: 'Workforce' },
       { id: 'employees', label: 'Employee Management', icon: 'user' },
-      { id: 'competencies', label: 'Competencies', icon: 'graduation' },
       { id: 'shifts', label: 'Shift Schedule', icon: 'clock' },
-      { id: 'attendance', label: 'Attendance & Availability', icon: 'checkCircle' },
-      { group: 'Validation' },
-      { id: 'competency-verification', label: 'Competency Verification', icon: 'search' },
-      { id: 'availability-validation', label: 'Availability Validation', icon: 'calendar' },
-      { id: 'workload-evaluation', label: 'Workload Evaluation', icon: 'scale' },
+      { id: 'attendance', label: 'Attendance & Live Status', icon: 'calendarCheck' },
+      { id: 'assignments', label: 'Assignments', icon: 'cpu', also: ['task-details'] },
       { group: 'Insights' },
-      { id: 'workforce-analytics', label: 'Workforce Analytics', icon: 'trending' },
-      { id: 'assignment-mode', label: 'Engine Settings', icon: 'shuffle' }
+      { id: 'workforce-analytics', label: 'Workforce Analytics', icon: 'trending' }
     ],
     receptionist: [
       { id: 'dashboard', label: 'Dashboard', icon: 'home' },
@@ -46,44 +35,23 @@ const Nav = (function () {
     ],
     floorsupervisor: [
       { id: 'dashboard', label: 'Dashboard', icon: 'home' },
-      { group: 'Tasks' },
-      { id: 'task-monitoring', label: 'Task Monitoring', icon: 'clipboard', also: ['task-details', 'task-completion'] },
-      { id: 'task-creation', label: 'Task Creation', icon: 'plusCircle' },
-      { id: 'task-assignment', label: 'Task Assignment', icon: 'target', also: ['staff-recommendation'] },
-      { id: 'deadline-monitoring', label: 'Deadline Monitoring', icon: 'alarm' },
-      { id: 'task-escalation', label: 'Task Escalation', icon: 'alertCircle' },
-      { id: 'priority-escalation', label: 'Priority Escalation', icon: 'arrowUp' },
-      { id: 'task-reassignment', label: 'Task Reassignment', icon: 'repeat' },
-      { group: 'Staff' },
-      { id: 'shift-availability', label: 'Shift Availability', icon: 'clock' },
-      { id: 'shift-guardrail', label: 'Shift-End Guardrail', icon: 'stop' },
-      { id: 'assignment-exclusions', label: 'Assignment Exclusions', icon: 'ban' },
-      { group: 'Rooms & Resources' },
-      { id: 'room-inspection', label: 'Room Inspection', icon: 'search', also: ['damage-report', 'resource-shortage', 'maintenance-issue'] },
-      { id: 'inventory-requests', label: 'Inventory Requests', icon: 'package' }
+      { id: 'tasks', label: 'Tasks', icon: 'clipboard', also: ['task-details'] },
+      { id: 'escalations', label: 'Escalations', icon: 'alertCircle' },
+      { id: 'staff', label: 'Staff', icon: 'users' },
+      { id: 'room-inspection', label: 'Room Inspection', icon: 'search' },
+      { id: 'floor-inventory', label: 'Inventory', icon: 'package' }
     ],
     inventorymanager: [
       { id: 'dashboard', label: 'Dashboard', icon: 'home' },
-      { group: 'Inventory' },
       { id: 'hotel-inventory', label: 'Inventory Overview', icon: 'building' },
-      { id: 'floor-inventory', label: 'Floor Inventory', icon: 'layers' },
-      { id: 'inventory-sync', label: 'Hotel Inventory Sync', icon: 'refresh' },
       { id: 'low-stock', label: 'Low Stock Alerts', icon: 'alert' },
-      { group: 'Allocation & Requests' },
-      { id: 'resource-allocation', label: 'Resource Allocation', icon: 'upload' },
-      { id: 'allocation-history', label: 'Allocation History', icon: 'folder' },
-      { id: 'requests', label: 'Requests', icon: 'inbox' },
-      { id: 'replenishment', label: 'Replenishment', icon: 'cart' },
-      { id: 'fulfillment', label: 'Fulfillment Tracking', icon: 'truck' },
-      { id: 'assignment-integration', label: 'Assignment Integration', icon: 'link' },
-      { id: 'inventory-analytics', label: 'Inventory Analytics', icon: 'chart' }
+      { id: 'requests', label: 'Request', icon: 'inbox' },
+      { id: 'inventory-analytics', label: 'Analytics', icon: 'chart' }
     ],
     controlroom: [
       { id: 'dashboard', label: 'Dashboard', icon: 'home' },
-      { id: 'energy-entry', label: 'Energy Entry', icon: 'zap' },
-      { id: 'energy-monitoring', label: 'Consumption Monitoring', icon: 'trendingDown' },
-      { id: 'maintenance-requests', label: 'Maintenance Requests', icon: 'wrench' },
-      { id: 'maintenance-tracking', label: 'Maintenance Tracking', icon: 'briefcase' }
+      { id: 'energy-monitoring', label: 'Energy Monitoring', icon: 'zap' },
+      { id: 'maintenance-tracking', label: 'Maintenance', icon: 'wrench' }
     ]
   };
 
@@ -113,6 +81,7 @@ const Nav = (function () {
       if (id !== 'login') { location.hash = '#/login'; return; }   // hashchange re-renders
       Auth.renderLogin(app); return;
     }
+    try { Engine.tick(); } catch (err) { console.error(err); }
     const pid = id && id !== 'login' ? id : 'dashboard';
     const page = Pages[pid];
     const crumbTitle = page ? page.title : 'Not Found';

@@ -1,9 +1,15 @@
 /* header.js – top bar with brand, help links, notifications and user menu */
 const Header = (function () {
   let seen = 0;
+  /** Notifications visible to this user: role list (if any) must include the role, floor list must touch the supervisor's floors. */
+  function mine(session) {
+    const fl = Auth.floors();
+    return store.notifications.filter(n => (!n.roles || n.roles.includes(session.role)) && (!fl || !n.floors || n.floors.some(f => fl.includes(Number(f)))));
+  }
   function render(session) {
-        const notes = store.notifications.slice(0, 8);
-    const unread = Math.max(0, store.notifications.length - seen);
+    const all = mine(session), notes = all.slice(0, 8);
+    const unread = Math.max(0, all.length - seen);
+    const mode = Engine.MODES[Engine.mode()];
     return `
     <header class="app-header">
       <div class="hdr-left">
@@ -11,10 +17,12 @@ const Header = (function () {
         <a class="hdr-brand" href="#/dashboard">${Icon.logo(28)}<span>OptiServe</span></a>
       </div>
       <div class="hdr-right">
+        ${session.role === 'floorsupervisor' ? `<span class="floor-badge" title="Your floors">${Icon.svg('layers', 14)}${Auth.floorLabel(session.floors)}</span>` : ''}
+        ${['superadmin', 'staffmanager'].includes(session.role) ? `<span class="floor-badge" title="Assignment mode">${Icon.svg('cpu', 14)}${mode.short} mode</span>` : ''}
         <div class="hdr-links"><a href="#" data-help="help">Help</a><span class="sep"></span><a href="#" data-help="support">Contact Support</a></div>
         <div class="dropdown">
           <button class="icon-btn" id="bellBtn" aria-label="Notifications">${Icon.svg('bell', 20)}${unread ? `<span class="count">${Math.min(unread, 9)}</span>` : ''}</button>
-          <div class="dd-menu" id="bellMenu" style="min-width:300px"><div class="dd-head"><b>Notifications</b>Latest activity across modules</div>
+          <div class="dd-menu" id="bellMenu" style="min-width:300px"><div class="dd-head"><b>Notifications</b>Updates relevant to your role</div>
             <div class="notif-list">${notes.map(n => `<div class="notif-item">${UI.esc(n.msg)}<small>${UI.esc(n.time)}</small></div>`).join('') || '<div class="notif-item">No notifications</div>'}</div></div>
         </div>
         <div class="dropdown">
@@ -32,7 +40,7 @@ const Header = (function () {
       e.stopPropagation();
       root.querySelectorAll('.dd-menu').forEach(m => { if (m !== menu) m.classList.remove('open'); });
       menu.classList.toggle('open');
-      if (menu.id === 'bellMenu') { seen = store.notifications.length; const c = btn.querySelector('.count'); if (c) c.remove(); }
+      if (menu.id === 'bellMenu') { seen = mine(Auth.session()).length; const c = btn.querySelector('.count'); if (c) c.remove(); }
     });
     toggle(root.querySelector('#bellBtn'), root.querySelector('#bellMenu'));
     toggle(root.querySelector('#userBtn'), root.querySelector('#userMenu'));
@@ -46,7 +54,7 @@ const Header = (function () {
     root.querySelectorAll('[data-help]').forEach(a => a.addEventListener('click', e => {
       e.preventDefault();
       Modal.open({ title: a.dataset.help === 'help' ? 'Help' : 'Contact Support', size: 'sm', body: a.dataset.help === 'help'
-        ? '<p>Use the sidebar to open your role\'s modules. Every table supports search, filters, sorting and pagination.</p><p class="muted">This is the Sprint 1 frontend prototype.</p>'
+        ? '<p>Use the sidebar to open your role\'s modules. Every table supports search, filters, sorting and pagination.</p><p>Tasks are assigned automatically by the OptiServe engine – nobody picks staff by hand. Watch the score breakdown on any task to see why a person was chosen.</p><p class="muted">Frontend prototype – data is stored in your browser.</p>'
         : '<p>Email: support@optiserve.example<br>Phone: 1800-000-0000</p><p class="muted">Prototype contact details.</p>' });
     }));
   }
