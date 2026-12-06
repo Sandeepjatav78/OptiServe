@@ -41,7 +41,7 @@
     UI.form(el.querySelector('#f'), {
       submitText: 'Save Reading', resetText: 'Reset', initial: { date: store.today(), threshold: 400 },
       fields: [
-        { name: 'room', label: 'Room Number', type: 'select', options: UI.roomOptions() }, { name: 'date', label: 'Reading Date', type: 'date', validate: v => (v > store.today() ? 'Date cannot be in the future' : '') },
+        { name: 'room', label: 'Room Number', type: 'select', options: UI.roomOptions() }, { name: 'date', label: 'Reading Date', type: 'date', max: store.today(), validate: v => (v > store.today() ? 'Date cannot be in the future' : '') },
         { name: 'reading', label: 'Consumption (kWh)', type: 'number', min: 1 }, { name: 'threshold', label: 'Threshold (kWh)', type: 'number', min: 1 },
         { name: 'remarks', label: 'Remarks', type: 'textarea', optional: true }
       ],

@@ -3,7 +3,6 @@
 const Auth = (function () {
   const KEY = 'optiserve_session';
   const ROLE_ID = { 'Super Admin': 'superadmin', 'Staff Manager': 'staffmanager', 'Receptionist': 'receptionist', 'Floor Supervisor': 'floorsupervisor', 'Inventory Manager': 'inventorymanager', 'Control Room Supervisor': 'controlroom' };
-  const DEMO = ['superadmin', 'staffmanager', 'receptionist', 'floorsupervisor', 'floorsupervisor2', 'floorsupervisor3', 'inventorymanager', 'controlroom'];
 
   const userByName = u => store.users.find(x => x.username.toLowerCase() === String(u || '').trim().toLowerCase());
   function login(username, password) {
@@ -29,7 +28,6 @@ const Auth = (function () {
   const floorLabel = list => (!list || !list.length ? 'No floors' : (list.length > 1 ? 'Floors ' : 'Floor ') + list.join(' & '));
 
   function renderLogin(el) {
-    const demo = DEMO.map(userByName).filter(u => u && u.status === 'Active');
     el.innerHTML = `
       <div class="login-wrap">
         <div class="login-hero">
@@ -52,24 +50,24 @@ const Auth = (function () {
             <div class="field"><label class="lbl">Password<span class="req">*</span></label><input name="password" type="password" autocomplete="current-password" placeholder="Enter password"><div class="field-error"></div></div>
             <div class="form-actions"><button class="btn btn-primary" style="width:100%" type="submit">Sign In</button></div>
           </form>
-          <div class="demo-creds"><h4>Demo credentials (password: 123)</h4>
-            ${demo.map(u => `<button type="button" class="cred-btn" data-u="${u.username}"><span>${UI.esc(u.role)}${u.floors && u.floors.length ? ' · ' + floorLabel(u.floors) : ''}</span><span>${u.username}</span></button>`).join('')}
-          </div>
         </div></div>
       </div>`;
     const form = el.querySelector('#loginForm'), msg = el.querySelector('#loginMsg');
-    el.querySelectorAll('.cred-btn').forEach(b => b.addEventListener('click', () => {
-      form.elements.username.value = b.dataset.u; form.elements.password.value = '123';
-    }));
     form.addEventListener('submit', e => {
       e.preventDefault();
+      msg.innerHTML = '';
       let ok = true;
-      ['username', 'password'].forEach(n => {
-        const f = form.elements[n], box = f.closest('.field'), err = Validation.validate('text', f.value, { label: n === 'username' ? 'Username' : 'Password' });
+      const username = form.elements.username.value.trim();
+      const checks = [
+        ['username', Validation.validate('text', username, { label: 'Username' }) || (!/^[a-z0-9._]{3,20}$/i.test(username) ? 'Enter a valid username' : '')],
+        ['password', Validation.validate('password', form.elements.password.value)]
+      ];
+      checks.forEach(([n, err]) => {
+        const f = form.elements[n], box = f.closest('.field');
         box.classList.toggle('invalid', !!err); box.querySelector('.field-error').textContent = err; if (err) ok = false;
       });
       if (!ok) return;
-      const r = login(form.elements.username.value, form.elements.password.value);
+      const r = login(username, form.elements.password.value);
       if (!r.ok) { msg.innerHTML = '<div class="alert alert-error">' + r.error + '</div>'; return; }
       location.hash = '#/dashboard';
       Nav.render();
