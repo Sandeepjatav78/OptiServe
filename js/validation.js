@@ -12,7 +12,7 @@ const Validation = (function () {
       return '';
     },
     email: v => (empty(v) ? 'Email is required' : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v).trim()) ? '' : 'Enter a valid email address'),
-    phone: v => (empty(v) ? 'Contact number is required' : /^\d{10}$/.test(String(v).trim()) ? '' : 'Contact number must be exactly 10 digits'),
+    phone: v => (empty(v) ? 'Contact number is required' : /^[6-9]\d{9}$/.test(String(v).trim()) ? '' : 'Contact number must be 10 digits and start with 6–9'),
     qty: (v, o) => {
       if (empty(v)) return (o.label || 'Quantity') + ' is required';
       const n = Number(v);
