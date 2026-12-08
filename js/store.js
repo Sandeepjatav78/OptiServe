@@ -11,6 +11,8 @@
    ===================================================================== */
 const store = (function () {
   const KEY = 'optiserve_store_v2';
+  const DEMO_PASSWORD = 'OptiServe!26';
+  const DEMO_USERNAMES = new Set(['superadmin', 'staffmanager', 'receptionist', 'floorsupervisor', 'floorsupervisor2', 'floorsupervisor3', 'inventorymanager', 'controlroom']);
   const DATA_KEYS = ['users', 'roles', 'employees', 'shifts', 'rooms', 'occupancy', 'tasks', 'assignments', 'taskTemplates',
     'inventory', 'vendors', 'orders', 'requests', 'serviceRequests', 'maintenanceRequests', 'energyReadings',
     'inspections', 'escalations', 'activities', 'notifications', 'config'];
@@ -41,7 +43,7 @@ const store = (function () {
     ];
     d.users = U.map((u, i) => ({
       id: 'USR' + pad(i + 1, 3), username: u[0], name: u[1], email: u[1].toLowerCase().replace(' ', '.') + '@optiserve.com',
-      phone: '97' + String(20000000 + i * 4517311).slice(0, 8), role: u[2], floors: u[3] || [], status: u[4] || 'Active', password: '123', created: dayOff(-(40 - i * 3))
+      phone: '97' + String(20000000 + i * 4517311).slice(0, 8), role: u[2], floors: u[3] || [], status: u[4] || 'Active', password: DEMO_PASSWORD, created: dayOff(-(40 - i * 3))
     }));
 
     /* ---------- Shifts ---------- */
@@ -242,7 +244,12 @@ const store = (function () {
     return null;
   }
 
-  const data = load() || seed();
+  const stored = load();
+  const data = stored || seed();
+  let migratedDemoPasswords = false;
+  if (stored && Array.isArray(data.users)) data.users.forEach(u => {
+    if (DEMO_USERNAMES.has(u.username) && u.password === '123') { u.password = DEMO_PASSWORD; migratedDemoPasswords = true; }
+  });
   const api = {};
   let fresh = null;
   DATA_KEYS.forEach(k => { api[k] = data[k] !== undefined ? data[k] : (fresh = fresh || seed())[k]; });
@@ -250,6 +257,7 @@ const store = (function () {
   api.save = function () {
     try { const o = {}; DATA_KEYS.forEach(k => { o[k] = api[k]; }); localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
   };
+  if (migratedDemoPasswords) api.save();
   api.reset = function () { try { localStorage.removeItem(KEY); localStorage.removeItem('optiserve_store_v1'); } catch (e) { /* ignore */ } };
   api.nextId = function (prefix, arr, width, start) {
     const nums = arr.map(x => parseInt(String(x.id).replace(/\D/g, ''), 10)).filter(n => !isNaN(n));

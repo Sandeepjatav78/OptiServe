@@ -36,17 +36,24 @@
   const floorOpts = [1, 2, 3, 4, 5].map(f => ({ value: String(f), label: 'Floor ' + f }));
   function userForm(u) {
     const isFS = r => r === 'Floor Supervisor';
-    Modal.form({
+    const modal = Modal.form({
       title: u ? 'Edit User – ' + u.name : 'Add User', submitText: u ? 'Save Changes' : 'Create User',
       initial: u ? Object.assign({}, u, { floors: (u.floors || []).map(String) }) : { floors: [] },
       fields: [
         { name: 'name', label: 'Full Name', rule: 'name' }, { name: 'username', label: 'Username', validate: (v) => (!/^[a-z0-9._]{3,20}$/.test(v) ? '3–20 lowercase letters, digits, dot or underscore' : store.users.some(x => x.username === v && (!u || x.id !== u.id)) ? 'Username already exists' : '') },
         { name: 'email', label: 'Email', type: 'email', rule: 'email', validate: v => (store.users.some(x => x.email.toLowerCase() === v.toLowerCase() && (!u || x.id !== u.id)) ? 'Email already in use' : '') },
         { name: 'phone', label: 'Contact Number', type: 'tel', rule: 'phone' },
-        { name: 'role', label: 'Role', type: 'select', options: ROLES(), hint: 'One role per user' },
+        { name: 'role', label: 'Role', type: 'select', options: ROLES().filter(r => r !== 'Super Admin' || (u && u.role === r)), hint: 'One role per user' },
         { name: 'floors', label: 'Assigned Floors (Floor Supervisor only, max 2)', type: 'checkboxes', options: floorOpts, optional: true,
           validate: (v, all) => (isFS(all.role) && (!v.length || v.length > 2) ? 'Select 1 or 2 floors' : '') }
       ].concat(u ? [] : [{ name: 'password', label: 'Temporary Password', type: 'password', rule: 'password' }]),
+      onChange: (name, value, f) => {
+        if (name !== 'role') return;
+        const floors = f.form.querySelector('[data-field="floors"]');
+        const showFloors = isFS(value);
+        floors.classList.toggle('hidden', !showFloors);
+        if (!showFloors) f.form.querySelectorAll('[name="floors"]').forEach(input => { input.checked = false; });
+      },
       onSubmit: v => {
         if (isFS(v.role) && (!v.floors.length || v.floors.length > 2)) { Toast.error('Select 1 or 2 floors for a Floor Supervisor'); return false; }
         const floors = isFS(v.role) ? v.floors.map(Number).sort() : [];
@@ -59,6 +66,7 @@
         store.save(); Toast.success(u ? 'User updated' : 'User created'); Nav.render();
       }
     });
+    modal.body.querySelector('[data-field="floors"]').classList.toggle('hidden', !isFS(u && u.role));
   }
   Nav.register('users', 'User Management', SA, el => {
     el.innerHTML = pageHeader('User Management', 'Create system users, assign one role each and control account access', '<button class="btn btn-primary" id="add">' + Icon.svg('plus', 16) + 'Add User</button>') +

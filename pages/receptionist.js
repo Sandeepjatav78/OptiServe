@@ -34,7 +34,7 @@
         { name: 'guest', label: 'Guest Name', rule: 'name' }, { name: 'roomType', label: 'Room Type', type: 'select', options: ['Standard', 'Deluxe', 'Suite'] },
         { name: 'mobile', label: 'Mobile Number', type: 'tel', rule: 'phone' }, { name: 'roomNumber', label: 'Room Number', type: 'select', options: availRooms(), placeholder: 'Select available room' },
         { name: 'idType', label: 'ID Proof Type', type: 'select', options: ['Aadhaar Card', 'Passport', 'Driving License', 'Voter ID'] }, { name: 'idNumber', label: 'ID Number', rule: 'alnum' },
-        { name: 'checkIn', label: 'Check-In Date', type: 'date' }, { name: 'nights', label: 'Duration (Nights)', type: 'select', options: Array.from({ length: 14 }, (_, i) => ({ value: i + 1, label: (i + 1) + (i ? ' nights' : ' night') })) }
+        { name: 'checkIn', label: 'Check-In Date', type: 'date', min: store.today(), validate: v => (v < store.today() ? 'Check-In date cannot be in the past' : '') }, { name: 'nights', label: 'Duration (Nights)', type: 'select', options: Array.from({ length: 14 }, (_, i) => ({ value: i + 1, label: (i + 1) + (i ? ' nights' : ' night') })) }
       ],
       onChange: (n, v, f) => { if (n === 'roomType') f.setOptions('roomNumber', availRooms(v), '', 'Select available room'); },
       onSubmit: (v, f) => {
@@ -59,16 +59,24 @@
     const detail = el.querySelector('#detail'), msg = el.querySelector('#msg');
     function show(b) {
       msg.innerHTML = '';
-      detail.innerHTML = panel('Guest Details & Check-Out Verification', `<div class="grid-2"><div>${UI.kv({ 'Guest Name': esc(b.guest), 'Room Number': b.room, 'Booking ID': b.id, 'Check-In Date': UI.fmtDate(b.checkIn), 'Check-Out Date': UI.fmtDate(store.today()) })}</div>
+      const today = store.today(), earliestCheckout = b.checkIn || today;
+      detail.innerHTML = panel('Guest Details & Check-Out Verification', `<div class="grid-2"><div>${UI.kv({ 'Guest Name': esc(b.guest), 'Room Number': b.room, 'Booking ID': b.id, 'Check-In Date': UI.fmtDate(b.checkIn) })}
+        <div class="field" id="checkoutDateField"><label class="lbl" for="checkoutDate">Check-Out Date<span class="req">*</span></label><input id="checkoutDate" type="date" value="${today}" min="${earliestCheckout}" max="${today}" autocomplete="off"><div class="field-error" id="checkoutDateError"></div></div></div>
         <div><h4 style="margin-bottom:8px">Check-Out Verification</h4><div class="check-group vertical">${['Room Vacated', 'Payment Completed', 'Keys Returned'].map(c => `<label class="chk"><input type="checkbox" class="vf"> ${c}</label>`).join('')}</div><div class="field-error" id="verr" style="display:none;color:var(--danger)">Complete all verification checks to proceed</div></div></div>
         <div class="form-actions mt"><button class="btn btn-primary" id="doOut">Check-Out</button><button class="btn btn-outline" id="cancelOut">Cancel</button></div>`);
       detail.scrollIntoView && detail.scrollIntoView({ behavior: 'smooth' });
       detail.querySelector('#cancelOut').onclick = () => { detail.innerHTML = ''; };
       detail.querySelector('#doOut').onclick = () => {
+        const checkoutDate = detail.querySelector('#checkoutDate').value;
+        const dateError = !checkoutDate ? 'Check-Out date is required' : checkoutDate < earliestCheckout ? 'Check-Out date cannot be before Check-In' : checkoutDate > store.today() ? 'Check-Out date cannot be in the future' : '';
+        const dateField = detail.querySelector('#checkoutDateField');
+        dateField.classList.toggle('invalid', !!dateError);
+        detail.querySelector('#checkoutDateError').textContent = dateError;
+        if (dateError) { detail.querySelector('#checkoutDate').focus(); return Toast.error('Please enter a valid check-out date'); }
         const all = Array.from(detail.querySelectorAll('.vf')).every(c => c.checked);
         detail.querySelector('#verr').style.display = all ? 'none' : 'block';
         if (!all) return Toast.error('Please complete all verification checks');
-        b.status = 'Checked-Out'; b.checkOut = store.today();
+        b.status = 'Checked-Out'; b.checkOut = checkoutDate;
         const room = store.rooms.find(r => r.number === b.room); if (room) { room.status = 'Cleaning'; room.guest = ''; }
         let taskMsg = '';
         if (store.config.autoGenerateOnCheckout === 'Enabled') {
