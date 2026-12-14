@@ -16,6 +16,25 @@ Each service owns its **own schema** inside it, and never reads another service'
 
 **29 tables in total.**
 
+## ⭐ Faculty database: everything in `public` (use this one)
+
+The faculty database keeps project tables in the **`public`** schema, so use these files:
+
+| File | Use |
+|---|---|
+| `optiserve_public_schema.sql` | Creates all 29 tables + seed data in `public`. Works with extensions that run one statement at a time. |
+| `optional_floor_supervisor_rule.sql` | Optional database trigger: only a Floor Supervisor can have floors, max 2. Run its 2 blocks separately. (Without it, auth-service code checks this rule.) |
+| `reset_public.sql` | Deletes only the 29 OptiServe tables from `public` (nothing else). |
+
+Steps: connect to the faculty database → open `optiserve_public_schema.sql` → Run (nothing selected) →
+refresh `public › Tables` – you should see 29 tables.
+
+`application.properties` for this layout (every service): use `?currentSchema=public` in the URL and
+`spring.flyway.enabled=false` (the tables are created by the script, not by Flyway).
+
+The sections below describe the alternative layout (one schema per service).
+
+
 ## Files
 
 | File | Use |

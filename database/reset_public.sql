@@ -1,0 +1,42 @@
+-- DANGER: deletes ALL 29 OptiServe tables and their data from the public schema.
+-- Only OptiServe objects are listed, nothing else in public is touched.
+
+DROP TABLE IF EXISTS public.notifications CASCADE;
+DROP TABLE IF EXISTS public.maintenance_requests CASCADE;
+DROP TABLE IF EXISTS public.energy_readings CASCADE;
+DROP TABLE IF EXISTS public.vendor_orders CASCADE;
+DROP TABLE IF EXISTS public.internal_requests CASCADE;
+DROP TABLE IF EXISTS public.floor_stock CASCADE;
+DROP TABLE IF EXISTS public.items CASCADE;
+DROP TABLE IF EXISTS public.vendors CASCADE;
+DROP TABLE IF EXISTS public.inspections CASCADE;
+DROP TABLE IF EXISTS public.service_requests CASCADE;
+DROP TABLE IF EXISTS public.bookings CASCADE;
+DROP TABLE IF EXISTS public.guests CASCADE;
+DROP TABLE IF EXISTS public.rooms CASCADE;
+DROP TABLE IF EXISTS public.assignment_scores CASCADE;
+DROP TABLE IF EXISTS public.assignments CASCADE;
+DROP TABLE IF EXISTS public.engine_settings CASCADE;
+DROP TABLE IF EXISTS public.mode_weights CASCADE;
+DROP TABLE IF EXISTS public.escalations CASCADE;
+DROP TABLE IF EXISTS public.task_history CASCADE;
+DROP TABLE IF EXISTS public.tasks CASCADE;
+DROP TABLE IF EXISTS public.template_skills CASCADE;
+DROP TABLE IF EXISTS public.task_templates CASCADE;
+DROP TABLE IF EXISTS public.attendance CASCADE;
+DROP TABLE IF EXISTS public.employee_skills CASCADE;
+DROP TABLE IF EXISTS public.employees CASCADE;
+DROP TABLE IF EXISTS public.skills CASCADE;
+DROP TABLE IF EXISTS public.shifts CASCADE;
+DROP TABLE IF EXISTS public.user_floors CASCADE;
+DROP TABLE IF EXISTS public.users CASCADE;
+DROP SEQUENCE IF EXISTS public.emp_code_seq;
+DROP SEQUENCE IF EXISTS public.task_code_seq;
+DROP SEQUENCE IF EXISTS public.booking_code_seq;
+DROP SEQUENCE IF EXISTS public.service_request_code_seq;
+DROP SEQUENCE IF EXISTS public.inspection_code_seq;
+DROP SEQUENCE IF EXISTS public.item_code_seq;
+DROP SEQUENCE IF EXISTS public.internal_request_code_seq;
+DROP SEQUENCE IF EXISTS public.vendor_order_code_seq;
+DROP SEQUENCE IF EXISTS public.maintenance_request_code_seq;
+DROP FUNCTION IF EXISTS public.check_user_floor() CASCADE;
