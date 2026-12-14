@@ -1,0 +1,58 @@
+// OptiServe CI: build, test and package every push to bo_Dao.
+// Jenkins job: Pipeline script from SCM, branch */bo_Dao, script path optiserve/Jenkinsfile
+pipeline {
+    agent any
+
+    tools {
+        jdk 'jdk21'
+        maven 'maven3'
+    }
+
+    parameters {
+        booleanParam(name: 'RUN_DB_SMOKE', defaultValue: false, description: 'Check the faculty database (Jenkins must be on the college network)')
+        string(name: 'DB_URL', defaultValue: '', description: 'JDBC URL, only for the DB smoke test')
+    }
+
+    stages {
+        stage('Checkout') {
+            steps { checkout scm }
+        }
+        stage('Build') {
+            steps { dir('optiserve') { mvn('clean compile') } }
+        }
+        stage('Unit Test') {
+            steps { dir('optiserve') { mvn('test') } }
+        }
+        stage('Package') {
+            steps { dir('optiserve') { mvn('package -DskipTests') } }
+        }
+        stage('DB Smoke Test') {
+            when { expression { params.RUN_DB_SMOKE } }
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'optiserve-db', usernameVariable: 'DB_USER', passwordVariable: 'DB_PASSWORD')]) {
+                    dir('optiserve') {
+                        script {
+                            def command = 'java -jar target/optiserve-0.0.1-SNAPSHOT.jar --smoke'
+                            if (isUnix()) { sh command } else { bat command }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        always  { junit allowEmptyResults: true, testResults: 'optiserve/target/surefire-reports/*.xml' }
+        success { archiveArtifacts 'optiserve/target/*.jar' }
+        failure { echo 'Build failed: fix it before pushing anything else.' }
+    }
+}
+
+// Runs Maven on both Linux and Windows Jenkins machines
+def mvn(String goals) {
+    if (isUnix()) {
+        sh "mvn -B ${goals}"
+    } else {
+        bat "mvn -B ${goals}"
+    }
+}

@@ -1,0 +1,561 @@
+### OptiServe Hospitality – Complete Project Overview
+
+![Akra Fethiye Tui Blue Sensatori | Etstur](https://images.openai.com/static-rsc-4/BZ8D4pzauNv22g5kjbIvnxnesnAkFvGZZ_KeGnMnlqJnofmiI4ZcKJPty--anV9sAxHDMOAGE1Xoy1kjkRYr08Q4Ihw4CV8cutPAFkegkRBCE0rmFA5z5kHY14LbIXFESQu3m_EkqRV75Z3CybOX--IesypegmS3k-Ge4V2R8NQMiJ1SEa9Q9zSZCbulC0oh?purpose=fullsize)
+
+### OptiServe Hospitality
+
+Right People + Right Resources + Right Time.
+
+An integrated hotel operations management and optimization platform.
+
+### 1\. Project Introduction
+
+OptiServe Hospitality is a hotel operations management system designed to optimize two major areas:
+
+* Workforce Optimization
+
+* Inventory and Resource Optimization
+
+The system brings different hotel departments together on one platform so they can coordinate their daily activities efficiently.
+
+### Main objectives
+
+* Automatically assign operational tasks to suitable employees.
+
+* Improve employee utilization and workload distribution.
+
+* Manage hotel-wide and floor-level inventory.
+
+* Monitor room occupancy and housekeeping activities.
+
+* Identify abnormal electricity consumption.
+
+* Initiate maintenance activities.
+
+* Reduce manual coordination and operational delays.
+
+### 2\. Technology Stack
+
+| Layer                   | Technology                                   |
+| ----------------------- | -------------------------------------------- |
+| Frontend                | Angular                                      |
+| Backend                 | Java Spring Boot                             |
+| Database                | PostgreSQL                                   |
+| UI Prototype – Sprint 1 | HTML, CSS, JavaScript                        |
+| Demo Data Storage       | Browser localStorage                         |
+| Future Architecture     | Modular backend / service-based architecture |
+
+Important: The first frontend demonstration is being developed without a backend or database. Angular, Spring Boot and PostgreSQL are the planned final application technologies.
+
+### 3\. Application Roles
+
+The system has six main roles.
+
+![IT Services and Support for Hotels, Clarity IT](https://images.openai.com/static-rsc-4/jhomSZg0Qo3u7vu1FGCGzM5yRowCgZOf-3rU-dlIY4-gUeYS2AXZdzDyg-GnXgzRDTKumOvquVgWiLYX0-Li-X8cN0jAsDXxJQOef7xely0xUE5aVLIzS6QzuvoMx3gSnyxQQup6thT9f76Wvzs9hj6oAxkTTMum852frFRcxIJdo1QrL1zS_IyvX81Ee_kj?purpose=fullsize)
+
+1\. Super Admin
+
+* Manages users and permissions.
+
+* Creates task templates.
+
+* Configures assignment engine settings.
+
+* Manages system settings.
+
+* Controls access to application modules.
+
+![酒店人力资源管理技巧揭秘，如何提升员工效率？ • i人事](https://images.openai.com/static-rsc-4/6EnbzrN3xOsPmfAcrSSnRXws_PYuR-JUPalovATPZ2Rh1wq1TQS3sKi40YWb6DQTOCbBLr9DipLMFM_9duSmkgPKo0WffQuE56rSjgP-p0LYEzejaLfCNRtlugXUGhaFIi2_A0fQfgsMkTiqf74NF7R_xKbIuGW_Dj8t5WZFn_9lusrebneLnow-LKkLQvxG?purpose=fullsize)
+
+2\. Staff Manager
+
+* Creates and maintains employee profiles.
+
+* Manages departments and designations.
+
+* Maintains employee skills.
+
+* Manages attendance and shifts.
+
+* Updates employee availability.
+
+* Can configure assignment priority mode.
+
+![A Detailed Guide to Effective Hotel Inventory Management - Food & Hospitality Asia](https://images.openai.com/static-rsc-4/-uhHFKIblMPfjLmoeYyPjV3Vu-EeGCz45RhrgWDBwflJBo7BJSoTCu-4LGYfDSamUQI0m3mUBcAms5qQEh9PHrrgHSOs3h0CChmMQK8Ff7TljB34fVTJRRCnY9j87HS8_E8zw9TaFAB77hdR0LTRwaUQFjFcdnF6trQ5oUvMeocTpbSa2yRJb3qfBedmmWv8?purpose=fullsize)
+
+3\. Inventory Manager
+
+* Manages hotel-wide inventory.
+
+* Adds and updates inventory items.
+
+* Allocates resources to floors.
+
+* Manages resource transfers.
+
+* Handles low-stock and replenishment requests.
+
+![Hotel](https://images.openai.com/static-rsc-4/9NT20e6T_kUhFkRDg7chOGenkvuYx0IMpY3I-Iy7tnLcW3KAyLxtq_eba-5j4wLuhZ2d8gmr_wxOu-SC0UmdkGvoM1j-KPAp2Ngdkp3v5WlfjP6qvvNX6VR0ToHUzxqmkFbHC6MXSLW5hptY5WZ40Y0_v5q1GSUCtCvu3pzWLG8h0gsSolWWIEmScWq9w_Pg?purpose=fullsize)
+
+4\. Receptionist
+
+* Registers guest check-ins and check-outs.
+
+* Updates room occupancy.
+
+* Manages guest information.
+
+* Records guest complaints.
+
+* Creates service requests.
+
+![Streamline Victoria Hotel Staffing: Scheduling Solutions That Work - myshyft.com](https://images.openai.com/static-rsc-4/eeRUfXAKpiV-tv0Ra-2tJmGltlBrdPObDWQTu2FKKQW-svAA0sgMyD5ZAuXYOpqdVGFd1NdY2SaCAV4Ew_UWuxHfPNAvE58qD9dVoiwzILbrquPbs_hLYhGj8sHLqp_T-MhEBnGL46CqzJ-Iffv0-6yYAU4UpQNF6UQwV1swHFmGXTk1rkYJXfP6GURBrydq?purpose=fullsize)
+
+5\. Floor Supervisor
+
+* Monitors live operational tasks.
+
+* Creates tasks and initiates assignment.
+
+* Monitors staff progress.
+
+* Reassigns delayed tasks.
+
+* Manages floor-level inventory.
+
+* Reviews housekeeping inventory reports.
+
+* Requests replenishment.
+
+![AI in hotels boosts EBITDA 5-10% with automation | Hans Peter B. posted on the topic | LinkedIn](https://images.openai.com/static-rsc-4/BXAjxuUnPTRbf8doSKEXW9ZQlqdBpaaKa3HCBlVKEBFd8VUqAlOdSpcpbMLqgvuyIpaQ8tCIuhHVcDecL-txWkC8W9BXPqPEu4axJbvdCP-nlrxhSZAnPq2g4sMEN7w-R2aiNKSIFdO7NsKwlVbS-dtW5QhD40rmFJ-sWVvuNppTX93mo3KZ_GgsUIUbPlLh?purpose=fullsize)
+
+6\. Control Room Supervisor
+
+* Records weekly room-wise electricity consumption.
+
+* Monitors energy usage.
+
+* Reviews threshold alerts.
+
+* Creates maintenance tasks.
+
+* Tracks maintenance history.
+
+### 4\. Major System Modules
+
+### A. Workforce Optimization
+
+![Streamline Hotel Operations with AI Task Management](https://images.openai.com/static-rsc-4/L_c2RBcdXxge3t8h-5l_Bj0UifIf-YPkiyF6eoXcK8tNTWaBWxKWrzEz6uYaUraFxiWQlLJHn0hGpcHVjwf3kGNBCh6aQQz2HlRufcYPW6rRIG7yGuSGfNukSNzfqOCxPnGXRuB0lTq47nx8NZDHIi5126-ZurujerTyfCQLR73T5tG5aaSSOlh3NNSpL-tS?purpose=fullsize)
+
+![Free Hotel Scheduling Software for Hospitality Teams](https://images.openai.com/static-rsc-4/ML8wRMRdIPTnJ4ZLRQK31XljsAcDAJzZD9QgJQsm4nB2LgbhEBD54cr9rnz6Dja56B76b_lYEzdxC4v_EhXhgbz8jCpCOfk3UyyG5R4Q8h1QmX0GBKfKt2gY0fO13PI-5OAx6ZAE72IujD_aJG6D8_lzrRKzqqHjkQTvFP_hSFVQU3FbW_9vD0DW4ei8Lqrf?purpose=fullsize)
+
+![Housekeeping Services in Jeddah for Hospitality Facilities | PSFM Saudi Ar](https://images.openai.com/static-rsc-4/hcRp0hL2pdSenWaVhYpr6qu-RuHoANa38BvZfvMiXd7i5gA7COOmVL2DJSAJ3q7rT06Ag7swjT1-OLAPKCH0AcTGtx7iWW33Z75L73xvnWha6yOZC1Vjmf1sPuWp8M00f74oyGIDZryQbvBkJJHVuJBvZ7b3tZpFi3GzA7oFYmvAm_K62aJ6vJvpPegI_mKU?purpose=fullsize)
+
+![Unifocus Housekeeping Operations Room Assignment & Routing](https://images.openai.com/static-rsc-4/Qh1jQlZX3-v8ilDC8H7wI7OdU8ssLu0Buv8QmSdy6RtGtxPHuSRR_JwupTBck8_MSqdxtZ4K0oQm0IBow9az9nr8wH9R8E0oG8UlPfUXLjXxwxL9i6jYp8inYg83d_y7JS83i5-cEetewhMxidX2DdWAY2uKMR8E385sdHLLopIJMb6PlLmPsuxzUqW-DTvf?purpose=fullsize)
+
+![Hoxell | Excellence in hospitality](https://images.openai.com/static-rsc-4/nDwmMuAu7YJ-sHnSzkzhCQMoKlIHUUMnzJcriClXHsZOzgEV8qr8UReeLAV3jYnDm3dG2peYtUCQJr7dMAaDQvqGhwuJfDpkuWUuAlC164OIj_GsNv0AEc8T6iNJ6r5q1zuubrrM-00XBv9OoRvzCvFsEH9cRXFF9n6po2GBMmsdkLYC5aXVWphGnxVU4epA?purpose=fullsize)
+
+![Hotel Housekeeping: Digitalize Sheets and Incidents 2026 — Blog Hoteligy](https://images.openai.com/static-rsc-4/un50EhqmD8JBWIENaeDGZ9uaodLDU431DpWuU9ok63tf_E6Ocds79DGx0bqixoybinVkSCgOwaWuBuz-5ObeyMZvx2FcPVMrwDP3ynmhUa8unRpJ1g2biTlZyuHE9ZAvBGj8ZOXaZ8JF8v5ZPl7tkeLz5UXMHE4o3fDG73KHloZiQB5OSaOgTGHUfCBZd1a5?purpose=fullsize)
+
+![Butler Suite - AI-Powered Hotel Management](https://images.openai.com/static-rsc-4/DEM1XJcT4nkGtkoBOZStvpdh9QkxOIehLydsyItFwhOgVklz2s7Ec4B26deegbV7r2dDaZ7xT0KwfeD-5bE8Io0m0AB-Na87kj0nj_qTeiJI5zLgSF5zU7IulszWQqtjBE2D7HCpX6fALTKyjQey-lkLbFWff8ciKHA0g_hdgvy538qOzOIpARHlOmU6Hx-E?purpose=fullsize)
+
+![Ultimate Housekeeping Operations Management Guide](https://images.openai.com/static-rsc-4/Dyc7tNaMNmQnYA_HsbKfiOkP_teIAA4ucMqgegDcEoe-C3li6HnX9zwwWfgxtQ9cFkAElqQEvvxsPV7ZFWkev4eoMjyr35GBtnIAtPVh6YMznZHbQ57OVmKb5mH-opgAtspVhENrFWkkQcsSqRV9vOviS8SOgaJGIfCP9oD36M2RSPzjlhO0xqIGq3CtEJNi?purpose=fullsize)
+
+![Housekeeping Hizmetleri | Ges Group](https://images.openai.com/static-rsc-4/MTOmDVfqozyjdoEtHDWhbXlhwMJ9ZrCGCTuIeUTz97ksYH3X-2pvdXfAncmF7p5pKm_SfZ19Es60dWiNCkvgBZNTx2SkgQiPgLnb4FlZ2xlfWA4XGeFydzqz8SoMuXLpMp53XY-y4cBfOguwKNdSJkyNMZzep1aIjD9f8G7yZBM3EmBggE1G6GvjQulgE3EK?purpose=fullsize)
+
+![The Strategic Impact of Predictive Modeling on Hotel Labor Management | HFTP](https://images.openai.com/static-rsc-4/AjkBZS9bOIeO8X4KfO4OgbyTMRjLAw5bvEorHgONHs545IDwiJ-cbz9AfxW705lXHEqhtifmdGF8juN4W-HHjj8p1NM4q4myukLAXKkLBi8Ip9tiWRMMSunrdXFfLCDgUJ0F3hK9HzMx5EQmE7IV5boN9QQZ2WsmXnNT0ax8tW6sbuhqtjobPB-zZ7SO2unc?purpose=fullsize)
+
+![Scidoo | PMS cloud e software gestionale per hotel e hospitality](https://images.openai.com/static-rsc-4/JvhgkJ_gHJwPbcB2XOXAC3o3Ls19eYmVEgOuUxA3MU1zwHVr2DUa2nxR5AGJeJBvJKN3K3CRsUgpDgMfyBD-wolM4Kr77-BpMdIrUJXMI2qTUr6QgQJMQQ2VdnTPCxP2mlAklyAmfOmyPuyHiJGb44-RHKsPAS6GdMRk7aT52ERpz1vXZnPzoJGk45YdOL4x?purpose=fullsize)
+
+![Advantages Of Outsourcing Your Hotel Housekeeping Services](https://images.openai.com/static-rsc-4/QSY0RsSN7AaFLDuxnps6fM_fSMGyWU11ptPaj7PJYh_TpuqqometCaS7cy_N1buYrw0zNPiwxtwezataj4UFgAV_hpWIli3ntqzgMDGLrRbZXCUtz86yiBa-HZYGt4Y-YXBj0VxibTZIi-Bg7zT2BKMqlvg3iDiq2jjoQWVTtL7TafSDQzaSN6mYWfND31Fy?purpose=fullsize)
+
+![Our Products | ButlerIQ](https://images.openai.com/static-rsc-4/uYlZr2I5a1SMj_IGOf0cV1EZx_FfOq2-csWsuleGW7H08iOH8xaMMBLK0WiIdtRaHRDVPhSCQD8V4xyMbJPjY2q4mJiM8U8MiYX2fwNfjorzBhb33EDOZn8uvDWwESgawwcjTA6c1Hob_GmnIQR7IhNyzu49UX4z_POfOHAzfHwLbYSU3sWJyZa7uUio_t3I?purpose=fullsize)
+
+This is one of the core modules of OptiServe.
+
+It manages:
+
+* Employee profiles.
+
+* Departments and designations.
+
+* Employee skills.
+
+* Attendance and availability.
+
+* Shift management.
+
+* Task creation.
+
+* Automatic employee assignment.
+
+* Task monitoring.
+
+* Reassignment and escalation.
+
+* Employee performance information.
+
+### B. Automatic Assignment Engine
+
+This is a key feature of the project.
+
+The Assignment Engine automatically selects suitable employees for operational tasks.
+
+It considers:
+
+| Factor        | Purpose                                  |
+| ------------- | ---------------------------------------- |
+| Skills        | Employee must have the required skills.  |
+| Attendance    | Employee must be present.                |
+| Availability  | Employee must be available for the task. |
+| Workload      | Avoid overloading employees.             |
+| Priority Mode | Skill Priority or Speed Priority.        |
+
+The assignment priority can be configured by Super Admin and Staff Manager.
+
+Assignment modes:
+
+* Skill Priority: Prefer employees with the strongest skill match.
+
+* Speed Priority: Prefer eligible employees based on expected completion speed and workload.
+
+### How does the engine get triggered?
+
+The engine runs when a new task requires assignment.
+
+Examples:
+
+* Guest checks out → Housekeeping task generated.
+
+* Guest raises an issue → Service task generated.
+
+* Floor Supervisor creates an operational task.
+
+* Control Room Supervisor creates a maintenance task.
+
+The engine then finds an eligible employee and assigns the task.
+
+Important checkout logic:
+
+Scheduled checkout time is used for advance workload prediction, not actual task assignment.
+
+For example, if 10 rooms are expected to check out at 11 AM:
+
+* Before checkout: System predicts workload.
+
+* Actual guest departure: Receptionist confirms checkout.
+
+* Room status changes to Vacant / Cleaning Required.
+
+* Housekeeping task is generated.
+
+* Assignment Engine is triggered.
+
+* Employee gets assigned.
+
+This avoids sending employees to rooms where guests are still staying.
+
+### C. Inventory and Resource Optimization
+
+![OS&E Procurement Best Practices: A Hospitality Strategic Guide](https://images.openai.com/static-rsc-4/Vq08-Cqv66vXCff59P2HGkTK92OG3kSBeTmtU0HftlDon6esihaKhMRKzd_O2dtzkKqaWFn1qAFODXMYSeh47a-UGzAJs8f0qN6gNswbkvOLtWUxxY8CZBNOZPr6BgaK5deAjv-GnBXiCSTHu9yQdhpskRIL1ngNdmwVWraMrwmM_Ehem9fPJFvoJr9tDule?purpose=fullsize)
+
+![Optimizing Hotel Linen Inventory with 3-Par System | behariy Mohamed posted on the topic | LinkedIn](https://images.openai.com/static-rsc-4/4-vFoLit55NFYt5bkL_dvN0u87no4ATpPVFxgiW3bO1kv9Hr0k4fWsCwgzuaELkWBXxTC0gtRg7p2WJAwmJfBD74uNYYsGahx94pvPJxNEndai7CC6mAEhlI-6MIL5ZQS4bGsoYc0vXisjJHr9SbB8waTxn00aNaT-lhWNHMjVOm4d4mhAmCGtK_vJzgTfK_?purpose=fullsize)
+
+![Top 10 Housekeeping Carts Organization Tips](https://images.openai.com/static-rsc-4/G3v_YsLHUI_CY68mOOAcRwSL5mfT6QjWwi9Db145XNsKoVoBwlAqbVN47I8MctjB7x3zYsNpEhppdPDqDIcyhsAif7-SedZ2YewYJusTCSDZYE631ocdRUhQowVD1fBu3d7xl7tVF93MX5bPL-ahIXkwLnVDDSzXdq6eLpVUxxO_sd1ObScNEAX1sJOd2tcX?purpose=fullsize)
+
+![Hotel Operating Supplies & Equipment: OS&E Checklist | InnLead.ai](https://images.openai.com/static-rsc-4/S1VedNWBj6lqT6OytIaazjZA-lbZeU8GJanGRoQ2K_PQEB6_cUi8OW_n6YoDxKQR_zo-CqCrDvMZsfwtiedJZeMWixS09VQ3E2KZ95gXBt3DCVkJfBQFGXaa-GmemRSeEEvvrMb_90XS4xBedZV5CrJU9fur09WLSrVSmMoDoU5BTfLnkYopZ4UfmMpFXxMB?purpose=fullsize)
+
+![Linen Rotation 101: FIFO System Extends Hotel Towel Life 40% | Kenya Guide
+ – StyHosp Enterprises - Hotel Supply](https://images.openai.com/static-rsc-4/OuLGf-S46gyPrb1_G5XO-nNbrM6vQRHEDfvV8Fq_NYVaXjCOjkQqUhNclLymzttsSxh8moxY5lGDZ8hzRbdXDmcXMq9QSczuR-2u_erb_fe4sY1caOc76Xrw3-vJdTpECVXatyWN4_N2ixed67HDj-WGrx85vfTo9-6q_v_kxb2Np3kB4FWS93G6Ux-nskpW?purpose=fullsize)
+
+![Professional Inventory Management Training: Complete Training Guide with SOP & Professional Standards - Hospitality Career Profile](https://images.openai.com/static-rsc-4/bBE0zstHqCKJX-jOjBTRjPKChYNAXP6rZZG4dClJaIuOZ22hTjxFHO909O_ZW_yE4aZu3MKhaB95a_jAuhCxt50D_INFxHOCt1zTetcZinpgBLxFZ021Tpj_OrpGRPD0tq5jp0lInbeERrIerEL3rb3X85c5uLor6FBE6wJCqTO7JDSyIIF2QqYp-T8Mi864?purpose=fullsize)
+
+![The Ultimate Hotel Opening Linen Package Guide for Canadian Hospitality 2026](https://images.openai.com/static-rsc-4/sGHnSWiCVtuHDgNkbsV8NWRM5A9hh3eVjRyv_doQHacKhLnIDSkPELBWvXdlBujVgvDib1mbtQuJK-nXu5wpaE5JZFIUeMHcFT8rlB6khIoG6_1KXKkRtJQOqnKc3MTcQ5zD69z6lgD0kR4R5kI87VW44X9jcWcu520B7DFiphO5FaVxP21pX0SqsU1AsVN2?purpose=fullsize)
+
+![Hotel OS&ampE Procurement Guide: Complete Buying Checklist by Department](https://images.openai.com/static-rsc-4/0u0fKsrrAwx5PTi-gAZUYeiBfjEQEoa4WRK_0ZlDK4GCIzhr3E8sXDd0tzDlbTBasEe81lLGdlEyxJEflRYyjfLyds6G7fXWzg9zdRuMh3yzq3McT7013kK_giT5hs4OfNJ3BkNl7yslhh6OEKkWGosfohKk8AMnXTsFHKAyjVR2l2g4ieTHTvUIt5c3wlCp?purpose=fullsize)
+
+![Wholesale Hotel Amenities & Cleaning Supplies | SDA B2B](https://images.openai.com/static-rsc-4/WAD1G1iyjv8T9oucmn6IsNwDtwoxuEndhiKcqR6WZ5KhoCz8tUHJ18OasBwPvWmdaRJSi1Gpti3adg0PDlkc4wGY7faLBPQW51K0f2-MXxlGUGm8nQm1ClQioEIBRx8i8QY3EzmxV-yWqV9kgce7zVYCqcg7ZqgQWK-74HMoiFUDZvHx_IiXMsJL71G6YHRc?purpose=fullsize)
+
+![Oracle Hospitality Suite8 Release 8.9: Upgrade Guide, Integrations, and Best Practices](https://images.openai.com/static-rsc-4/gxEWxs50GnBa8v2fvnU3pfDpFcDxbevEeEsUKuyfH_Ix7TeI6gq34Zni-smYHCW_M26xIr0tWpObVhbMoqMs1hx9ncEGk6oI0QPZHO2Vkcn7WLi5ayHrZTQShIDAKocsJ_NGYIb5VcXvg-2kSP_HW4blInpxm5a94_KKef4VHhITKQbwPjX48cfUY3AyM1g7?purpose=fullsize)
+
+![Hotel FF&ampE vs OS&ampE: What Every Buyer Must Know in 2026](https://images.openai.com/static-rsc-4/aXAbPoX0zOppnmoGeAeHu2r6WI-yAjFmykevRWnaoxdSAxgdv6Oii7bOReRvPZ53GQLREryChr0FU7TIzrwYdvDhvWkvFNYtuyP-r7_JfVK6fUXEtdDg0NFKfR-7L5B8H4YynuwTMkQyJGtAKoLOJPJOqtx3OxXSLaNWxsS7ekJJlVMtY0ZBdHgwLHmLo2dC?purpose=fullsize)
+
+![Maid Carts & Caddies | Struthmann Enterprises Ltd.](https://images.openai.com/static-rsc-4/FqREC7ifz4bfy3cEFK8rlQlqwk8IY0w4aOuJXMFtcQ3VpKyua0orZUrLzI8N18qWFxEsxx9OUHbXLe8YQo9wXMFHxncZ3vHga_BrXalS08v_EnVdYKfnQYSideCOpHL17GVuhQqJ1VJbwXtw5Rntz6w-N5ffG8hQSYCahuTP3lUBZDWuwUaovml69gX1ClhZ?purpose=fullsize)
+
+![Neuer Beruf: Hotellerie-Hauswirtschaft FAHH - htr.ch](https://images.openai.com/static-rsc-4/eol9H3nfi-seNEDIzgtzC_YsvBnDSsDAhyQb2-WrKTf0lDZxZnAbO4MAGPxblFP7Km2wLZwUOYdrA10VoiUVmg9ym3HsB6BbBjH2dK5lzYWratBzKzZ-FJkGmSHNPynSNFQ2UnxiX7JKhcY1T2OzY01C1v0cSdwcZcVkBzl88ChVZ3s30QU-aZgqrwzItiQ_?purpose=fullsize)
+
+The system maintains two inventory levels:
+
+Hotel-wide inventory
+
+* Managed by Inventory Manager.
+
+* Tracks overall stock.
+
+* Allocates resources to floors.
+
+* Manages transfers and replenishment.
+
+Floor-level inventory
+
+* Managed by Floor Supervisor.
+
+* Tracks stock available on the assigned floor.
+
+* Records consumption and damaged items.
+
+* Receives reports from housekeeping staff.
+
+* Requests replenishment from Inventory Manager.
+
+### Inventory replenishment workflow
+
+* Floor Supervisor identifies low stock.
+
+* Sends replenishment request.
+
+* Inventory Manager checks available hotel stock.
+
+* Resources are allocated or transferred.
+
+* Inventory records are updated.
+
+### D. Front Desk Operations
+
+![Contacts - Clube Maria Luisa](https://images.openai.com/static-rsc-4/lj43VmHFrqJSWA5Z7pabJw6CcIJDRcneUfXG4hBDuRmyBqoSWHsWG4PA0sGs4VOogOBFl1IMAvg2MH0jOqTg97ZMhQVk7wAfYpaRxKaFxpSK7zfxoriVgAglpYldgp1kAGtvlJ0dM-N9ME64fk-PaHmtIgNqNchWU7XtQ13hwHSKVeYgdKZOfHx3T0h0dgCz?purpose=fullsize)
+
+This module handles guest operations.
+
+Main features:
+
+* Guest check-in.
+
+* Guest check-out.
+
+* Guest details.
+
+* Room status.
+
+* Guest complaints.
+
+* Service requests.
+
+Important workflow:
+
+Guest check-out → Room becomes Cleaning Required → Housekeeping task generated → Assignment Engine triggered.
+
+### E. Energy Monitoring and Maintenance
+
+![BMS System: Smart and Sustainable Building Management](https://images.openai.com/static-rsc-4/fa4OXr-R43lUM1vrTcN1S_ucnWrZPclZ6lMhz9STpQCfPqFoE82rggUDocNMNo_oJeuqHv92f0GLR4k4ktoQvBN78rL-_P7zeSOBm4i3ojZAuc-0lCqttsOUf3TpxdF8mrMYe5_sky121n29ukNPeVk3n6YT05sgzTxFnRWTNqbmQVcAFhP-ShJTpkzqTiXj?purpose=fullsize)
+
+This module monitors electricity consumption and identifies rooms that may need maintenance.
+
+Workflow:
+
+* Control Room Supervisor enters weekly room-wise electricity readings.
+
+* System compares consumption against configured thresholds.
+
+* Abnormal consumption generates an alert.
+
+* Supervisor reviews the alert.
+
+* Maintenance task is created.
+
+* Assignment Engine selects a suitable technician.
+
+* Technician inspects the room and updates the task.
+
+* Maintenance history is maintained.
+
+Note: High electricity consumption is an indication for inspection, not proof of a particular equipment fault.
+
+### 5\. Complete System Integration
+
+This is how all the modules communicate conceptually.
+
+Front Desk Operations
+
+Guest checkout / service request
+
+Energy Monitoring
+
+Maintenance request
+
+Floor Supervisor
+
+Manually created operational task
+
+Task Management
+
+Operational tasks are created
+
+Automatic Assignment Engine
+
+Checks employee skills, attendance, availability and workload
+
+Employee Assignment
+
+Suitable employee receives the task
+
+Floor Supervisor
+
+Monitors, escalates and reassigns tasks
+
+Inventory Optimization
+
+Consumption reports, floor stock updates and replenishment
+
+The Employee Management module supplies workforce information to the Assignment Engine, while Inventory Management supports operational resource requirements.
+
+### 6\. UI Pages and Screen Distribution
+
+The agreed initial screen count is 49 screens.
+
+| Role                    | Screens |
+| ----------------------- | ------- |
+| Super Admin             | 10      |
+| Floor Supervisor        | 10      |
+| Staff Manager           | 7       |
+| Inventory Manager       | 7       |
+| Receptionist            | 7       |
+| Control Room Supervisor | 7       |
+| Common Login            | 1       |
+| Total                   | 49      |
+
+These counts include separate create, update, view and other modal/form screens where applicable.
+
+### 7\. UI Design Standard
+
+![Adminex – React 19 & Tailwind CSS Admin Dashboard Template by devcraftify](https://images.openai.com/static-rsc-4/TwaX4yJTwPc4J4Zm0_D2HtHdgNZDHac0ubDwI8JWRcbXIa4g-Jgqt_HiZedWzswAhLZrDo1T_6wQT5smnfRucAAfqaKNjQvzncfybR6c2CYWBXpv8o2sIPvJHlEe_h38Q-C3J_aOCib8YS-dmhctAjf-7-gxhUAo1CF4_OfDY-DFHTQBVPZoAOb_OriN1dBU?purpose=fullsize)
+
+The selected visual direction for OptiServe:
+
+| Element    | Design                              |
+| ---------- | ----------------------------------- |
+| Primary    | Professional blue                   |
+| Secondary  | Deep navy                           |
+| Background | White / very light blue             |
+| Cards      | Subtle pastel colors                |
+| Buttons    | Blue primary, outlined secondary    |
+| Tables     | Clean white with light borders      |
+| Forms      | Rounded inputs and clear labels     |
+| Layout     | Sidebar + top header + main content |
+
+All six roles should follow the same design system.
+
+### 8\. Current Development Plan
+
+The project starts with a frontend-only demonstration.
+
+### Sprint 1 – Frontend demo
+
+Technologies: HTML, CSS and JavaScript.
+
+Objectives:
+
+* Build all required UI pages.
+
+* Implement navigation between roles and pages.
+
+* Create shared dummy data.
+
+* Implement frontend form validation.
+
+* Implement localStorage for data persistence.
+
+* Demonstrate workflows across different roles.
+
+* No backend or database at this stage.
+
+### How the frontend demo will work
+
+One Common Application
+
+Login + Role-Based Navigation
+
+Six Role Modules
+
+Centralized JavaScript Data Store
+
+Rooms, Employees, Tasks, Inventory, Guests
+
+Browser localStorage
+
+Shared data between pages in the same browser and origin
+
+For example, Receptionist checks out a guest from Room 101. The shared data updates, a housekeeping task is created, and the Floor Supervisor can see that task when opening their dashboard.
+
+### Later development
+
+* Spring Boot backend APIs.
+
+* PostgreSQL database.
+
+* Authentication and authorization.
+
+* Persistent employee, guest, room and inventory records.
+
+* Backend assignment engine.
+
+* Integration and testing.
+
+The exact sprint allocation and detailed backend architecture can be finalized separately.
+
+### 9\. Your Role as Tech Lead
+
+Your responsibilities include:
+
+* Finalize frontend architecture.
+
+* Establish common UI design standards.
+
+* Create the shared project structure.
+
+* Build common navigation and data storage.
+
+* Divide work among developers.
+
+* Define common data structures and interfaces.
+
+* Review code and manage GitHub branches.
+
+* Integrate all six role modules.
+
+* Verify cross-role workflows.
+
+* Track progress and resolve technical issues.
+
+Your biggest responsibility is ensuring that the six modules work as one integrated application, not six independent dashboards.
+
+### 10\. The Core Value of OptiServe
+
+What makes OptiServe different from a basic hotel management CRUD application is the integration of its operational workflows.
+
+* It doesn't just store employee details; it uses employee information for task assignment.
+
+* It doesn't just record guest checkout; it initiates housekeeping operations.
+
+* It doesn't just maintain stock; it connects floor consumption with hotel-wide replenishment.
+
+* It doesn't just record electricity usage; it connects abnormal consumption with maintenance workflows.
+
+The overall vision:
+
+### OptiServe Hospitality
+
+### Right People + Right Resources + Right Time
+
+Workforce Optimization
+
+People, skills, availability, tasks and performance
+
+Resource Optimization
+
+Inventory, allocation, consumption and maintenance
+
+Integrated Hotel Operations
+
+Better coordination, faster operations and efficient resource utilization
+
+This is the complete project direction established so far.
