@@ -4,7 +4,8 @@
 
 Build the **Entity layer** and the **DAO layer** (interface + implementation class) for all
 29 tables of the OptiServe database, and show them working through a **console (CLI) menu**
-in the sprint review.
+in the sprint review. Every push to `bo_Dao` is built and tested automatically by a
+**Jenkins continuous integration (CI) pipeline**.
 
 - One Maven project created with Spring Initializr.
 - Talks to the faculty PostgreSQL database (all 29 tables are already created in the `public` schema).
@@ -28,6 +29,8 @@ in the sprint review.
 | 29 DAO implementation classes (hand-written SQL) | Spring Security / JWT login |
 | Console menus to demo every DAO | Splitting into 8 microservices + API gateway |
 | Connection to the faculty DB via `application.properties` | Frontend integration |
+| Unit tests for the DAO impl classes (JUnit 5 + Mockito) | Continuous deployment (CD) to a server |
+| Jenkins CI pipeline (`Jenkinsfile`): build, test, package on every push | Docker images |
 
 ## 4. Project setup (Spring Initializr)
 
@@ -42,6 +45,7 @@ in the sprint review.
 | Dependencies | **JDBC API**, **PostgreSQL Driver** (nothing else) |
 
 Do **not** add Spring Web or Spring Data JPA. We use `JdbcTemplate` with our own SQL, not JPA.
+Initializr adds `spring-boot-starter-test` automatically (JUnit 5 + Mockito); keep it, the CI tests use it.
 
 ## 5. Database connection (`application.properties`)
 
@@ -59,6 +63,7 @@ spring.datasource.driver-class-name=org.postgresql.Driver
 
 spring.datasource.hikari.maximum-pool-size=3
 logging.level.root=WARN                         # keeps the console clean for the demo
+optiserve.console.enabled=true                  # false in the test profile, so Jenkins never waits for input
 ```
 
 Credential rules:
@@ -71,6 +76,8 @@ Credential rules:
 ```
 optiserve/
 ├── pom.xml
+├── Jenkinsfile                                 CI pipeline (section 10)
+├── .gitignore
 └── src/
     ├── main/
     │   ├── java/com/optiserve/
@@ -98,8 +105,19 @@ optiserve/
     │   │                                    NotificationMenu
     │   └── resources/
     │       └── application.properties
-    └── test/java/com/optiserve/
-        └── OptiserveApplicationTests.java
+    └── test/
+        ├── java/com/optiserve/
+        │   ├── OptiserveApplicationTests.java
+        │   ├── auth/dao/impl/        UserDaoImplTest, UserFloorDaoImplTest
+        │   ├── staff/dao/impl/       ...DaoImplTest (one per DAO impl)
+        │   ├── task/dao/impl/        ...
+        │   ├── engine/dao/impl/      ...
+        │   ├── frontdesk/dao/impl/   ...
+        │   ├── inventory/dao/impl/   ...
+        │   ├── controlroom/dao/impl/ ...
+        │   └── notification/dao/impl/...
+        └── resources/
+            └── application-test.properties   test profile: console menu off, no real DB
 ```
 
 Packages are split **by service** so that next sprint each package becomes its own microservice.
@@ -210,32 +228,94 @@ Console menu  →  DAO interface  →  DAO impl (SQL)  →  PostgreSQL (public) 
 7. Control room: add an energy reading over the threshold → appears in "over threshold"; raise a maintenance request.
 8. Notification: add a notification, list unread, mark read.
 
-## 10. Tasks / order of work
+## 10. Continuous integration with Jenkins
+
+Goal: every push to `bo_Dao` is automatically checked out, compiled, tested and packaged by
+Jenkins, so a broken build is seen at once and a ready jar is always available.
+
+### 10.1 Pipeline (`Jenkinsfile` in the project root, declarative pipeline)
+
+```
+Push to bo_Dao ──► Jenkins ──► Checkout ──► Build ──► Unit Test ──► Package ──► (DB Smoke Test) ──► Result
+```
+
+| Stage | What it does | Command |
+|---|---|---|
+| Checkout | Gets the latest code of `bo_Dao` from GitHub | `checkout scm` |
+| Build | Compiles all code | `mvn -B clean compile` |
+| Unit Test | Runs all JUnit tests, no real DB needed | `mvn -B test` |
+| Package | Builds the runnable jar (tests already ran) | `mvn -B package -DskipTests` |
+| DB Smoke Test *(optional)* | Runs the app once against the faculty DB and checks all 29 tables are reachable | `java -jar target/optiserve-*.jar --spring.profiles.active=smoke` |
+
+`post` section of the pipeline:
+- **always:** publish test results (`junit 'target/surefire-reports/*.xml'`).
+- **success:** archive the jar (`archiveArtifacts 'target/*.jar'`).
+- **failure:** mark the build red; the team fixes it before pushing anything else.
+
+### 10.2 Tests that run in CI
+
+- **DAO unit tests** (`src/test/.../dao/impl/*DaoImplTest`): JUnit 5 + Mockito.
+  `JdbcTemplate` is mocked, so tests check that each DAO method calls the right SQL with the
+  right parameters and that each `RowMapper` builds the entity correctly. No database needed,
+  so they run on any Jenkins machine.
+- **Context test** (`OptiserveApplicationTests`): starts Spring with the `test` profile.
+  In that profile the console menu is switched off (`ConsoleRunner` only runs when
+  `optiserve.console.enabled=true`), so the build never waits for keyboard input.
+- Minimum: one test class per DAO impl, covering `insert`, `findById`, `findAll` and at least one extra method.
+
+### 10.3 Jenkins setup (one time)
+
+| Item | Setting |
+|---|---|
+| Jenkins plugins | Pipeline, Git, GitHub, JUnit, Credentials Binding (installed by default with "suggested plugins") |
+| Global tools (Manage Jenkins → Tools) | JDK 17 named `jdk17`, Maven 3.9 named `maven3` (used in the `tools {}` block of the Jenkinsfile) |
+| GitHub access | Credential (Personal Access Token) with id `github-token`, if the repo is private |
+| DB credential (only for the smoke test) | "Username with password" credential with id `optiserve-db`; the Jenkinsfile reads it with `withCredentials` and passes it as `DB_USER` / `DB_PASSWORD` environment variables. Never written in the Jenkinsfile. |
+| Job | New Item → **Pipeline** → "Pipeline script from SCM" → Git → repo URL → branch `*/bo_Dao` → script path `Jenkinsfile` |
+| Trigger | GitHub webhook (`http://<jenkins>/github-webhook/`, "GitHub hook trigger for GITScm polling"), or if Jenkins is not reachable from GitHub: **Poll SCM** `H/5 * * * *` (checks every 5 minutes) |
+
+Note: the faculty DB is on the college network. The DB smoke-test stage only works if the
+Jenkins machine is on that network. If it is not, keep that stage disabled
+(`when { expression { params.RUN_DB_SMOKE } }`, default false); the other stages need no DB.
+
+### 10.4 CI rules for the team
+
+- Run `mvn clean test` locally before every push.
+- Never push to `bo_Dao` while the last Jenkins build is red, unless the push fixes it.
+- Every new DAO comes with its test class in the same push.
+- Show the Jenkins dashboard (stage view, test report, archived jar) in the sprint review.
+
+## 11. Tasks / order of work
 
 | # | Task | Done when |
 |---|---|---|
 | 1 | Create project from Spring Initializr, set `application.properties`, add `.gitignore` | App starts and connects to the DB |
-| 2 | `common` package (exception, Priority, ConsoleInput, TablePrinter) | Compiles |
-| 3 | Entities + enums for all 8 packages | 29 entities compile |
-| 4 | DAO interfaces for all 29 tables | Compile |
-| 5 | DAO impl classes with SQL and RowMappers | Every method runs against the DB |
-| 6 | Console: runner, main menu, 8 service menus | Every DAO method reachable from the menu |
-| 7 | Test each table: add, list, find, update, delete + extra methods | No errors; constraint errors show clear messages |
-| 8 | Rehearse the demo script, then push to `bo_Dao` | Review-ready |
+| 2 | Add `Jenkinsfile` (Checkout, Build, Unit Test, Package) and create the Jenkins job | First green build in Jenkins |
+| 3 | `common` package (exception, Priority, ConsoleInput, TablePrinter) | Compiles, CI green |
+| 4 | Entities + enums for all 8 packages | 29 entities compile, CI green |
+| 5 | DAO interfaces for all 29 tables | Compile, CI green |
+| 6 | DAO impl classes with SQL and RowMappers + one unit test class per DAO | Every method runs against the DB, all tests pass in Jenkins |
+| 7 | Console: runner, main menu, 8 service menus (runner off in `test` profile) | Every DAO method reachable from the menu, CI green |
+| 8 | Test each table from the console: add, list, find, update, delete + extra methods | No errors; constraint errors show clear messages |
+| 9 | Optional DB smoke-test stage in Jenkins (if Jenkins can reach the faculty DB) | Stage green |
+| 10 | Rehearse the demo script (console + Jenkins dashboard) | Review-ready |
 
-Suggested split among the team: one or two service packages per person (entity + DAO + menu for
-that package), with `common` and `console/MainMenu` done first by one person.
+Suggested split among the team: one or two service packages per person (entity + DAO + tests +
+menu for that package), with `common`, `console/MainMenu` and the `Jenkinsfile` done first by one person.
 
-## 11. Definition of done
+## 12. Definition of done
 
 - Project builds with `mvn clean package` with no errors.
 - All 29 entities, 29 DAO interfaces and 29 DAO impl classes exist and follow the rules above.
+- Every DAO impl has a unit test class; all tests pass.
+- Jenkins pipeline runs on every push to `bo_Dao`; the latest build is **green** and the jar is archived.
 - Every DAO method can be run from the console and returns the correct data from the faculty DB.
-- No password or secret is committed.
+- No password or secret is committed (not in code, properties or the Jenkinsfile).
 - The demo script runs from start to end without errors.
 
-## 12. Next sprint (preview)
+## 13. Next sprint (preview)
 
 - Split the packages into 8 Spring Boot microservices + API gateway.
 - Add the service layer, DTOs and REST controllers on top of these DAOs.
 - Add login with Spring Security.
+- Extend the Jenkins pipeline to build all microservices (one stage per service).
