@@ -13,7 +13,7 @@ SET search_path TO public;
 -- #####################################################################
 
 -- =====================================================================
--- auth-service · schema "auth"
+-- auth-service (public schema)
 -- Tables: users, user_floors
 -- =====================================================================
 
@@ -57,7 +57,7 @@ SELECT setval(pg_get_serial_sequence('users', 'user_id'), (SELECT MAX(user_id) F
 -- #####################################################################
 
 -- =====================================================================
--- staff-service · schema "staff"
+-- staff-service (public schema)
 -- Tables: shifts, skills, employees, employee_skills, attendance
 -- =====================================================================
 
@@ -132,7 +132,7 @@ SELECT setval(pg_get_serial_sequence('skills', 'skill_id'), (SELECT MAX(skill_id
 -- #####################################################################
 
 -- =====================================================================
--- task-service · schema "task"
+-- task-service (public schema)
 -- Tables: task_templates, template_skills, tasks, task_history, escalations
 -- =====================================================================
 
@@ -246,7 +246,7 @@ SELECT setval(pg_get_serial_sequence('task_templates', 'template_id'), (SELECT M
 -- #####################################################################
 
 -- =====================================================================
--- engine-service · schema "engine"
+-- engine-service (public schema)
 -- Tables: mode_weights, engine_settings, assignments, assignment_scores
 -- =====================================================================
 
@@ -307,7 +307,7 @@ INSERT INTO engine_settings (settings_id, active_mode, updated_by) VALUES (1, 'S
 -- #####################################################################
 
 -- =====================================================================
--- frontdesk-service · schema "frontdesk"
+-- frontdesk-service (public schema)
 -- Tables: rooms, guests, bookings, service_requests, inspections
 -- =====================================================================
 
@@ -402,7 +402,7 @@ FROM generate_series(1, 5) AS f, generate_series(1, 10) AS k;
 -- #####################################################################
 
 -- =====================================================================
--- inventory-service · schema "inventory"
+-- inventory-service (public schema)
 -- Tables: vendors, items, floor_stock, internal_requests, vendor_orders
 -- =====================================================================
 
@@ -489,14 +489,13 @@ CREATE INDEX idx_vendor_orders_item       ON vendor_orders (item_id);
 CREATE INDEX idx_vendor_orders_vendor     ON vendor_orders (vendor_id);
 
 -- No required seed data. Vendors and items are added by the Inventory Manager in the app.
--- (Flyway needs this version to exist so all services have the same V1/V2 layout.)
 
 -- #####################################################################
 -- controlroom-service tables
 -- #####################################################################
 
 -- =====================================================================
--- controlroom-service · schema "controlroom"
+-- controlroom-service (public schema)
 -- Tables: energy_readings, maintenance_requests
 -- =====================================================================
 
@@ -541,7 +540,7 @@ CREATE INDEX idx_maintenance_requests_room ON maintenance_requests (room_no);
 -- #####################################################################
 
 -- =====================================================================
--- notification-service · schema "notify"
+-- notification-service (public schema)
 -- Tables: notifications
 -- =====================================================================
 
