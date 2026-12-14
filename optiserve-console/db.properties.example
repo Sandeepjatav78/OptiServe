@@ -1,0 +1,5 @@
+# Copy this file to db.properties (same folder) and fill in the faculty database details.
+# db.properties is in .gitignore, so your password is never committed.
+db.url=jdbc:postgresql://HOST:5432/DATABASE_NAME?currentSchema=public
+db.user=YOUR_USERNAME
+db.password=YOUR_PASSWORD

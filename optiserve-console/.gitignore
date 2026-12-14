@@ -1,0 +1,8 @@
+# Real database credentials - never commit
+db.properties
+.env
+target/
+*.class
+.idea/
+.vscode/
+*.iml
