@@ -13,11 +13,11 @@ public class ConsoleRunner {
         this.jdbc = new JdbcHelper(connections);
     }
 
-    /** Shows the DB summary, then the main menu until the user exits. */
+    /** Checks the database connection, then shows the start menu (login) until the user exits. */
     public void run() {
         System.out.println("OptiServe console");
         try {
-            new DbSummary(jdbc).show();
+            jdbc.queryLong("SELECT 1");
         } catch (DataAccessException e) {
             System.out.println("Error: " + e.getMessage());
             return;

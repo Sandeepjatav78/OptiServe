@@ -39,7 +39,7 @@ public class EngineMenu {
                 .show();
     }
 
-    private void modeWeightMenu() {
+    public void modeWeightMenu() {
         CrudMenu.create("Mode Weights", modeWeightDao, this::printModeWeights,
                         () -> ConsoleInput.readEnum("mode", true, null, EngineMode.class),
                         ModeWeight::new, this::readModeWeight)
@@ -65,7 +65,7 @@ public class EngineMenu {
                 r -> new Object[] {r.getMode(), r.getSkillPct(), r.getFloorProximityPct(), r.getPendingWorkloadPct(), r.getShiftBufferPct(), r.getRoomPriorityPct()});
     }
 
-    private void engineSettingMenu() {
+    public void engineSettingMenu() {
         CrudMenu.create("Engine Settings", engineSettingDao, this::printEngineSettings,
                         () -> ConsoleInput.readShort("settings id", true, null),
                         EngineSetting::new, this::readEngineSetting)
@@ -90,7 +90,7 @@ public class EngineMenu {
                 r -> new Object[] {r.getSettingsId(), r.getActiveMode(), r.getUpdatedBy(), r.getUpdatedAt()});
     }
 
-    private void assignmentMenu() {
+    public void assignmentMenu() {
         CrudMenu.create("Assignments", assignmentDao, this::printAssignments,
                         () -> ConsoleInput.readLong("assignment id", true, null),
                         Assignment::new, this::readAssignment)
@@ -116,7 +116,7 @@ public class EngineMenu {
                 r -> new Object[] {r.getAssignmentId(), r.getTaskId(), r.getEmployeeId(), r.getMode(), r.getType(), r.getOverrideReason(), r.getAssignedBy(), r.getAssignedAt()});
     }
 
-    private void assignmentScoreMenu() {
+    public void assignmentScoreMenu() {
         CrudMenu.create("Assignment Scores", assignmentScoreDao, this::printAssignmentScores,
                         () -> ConsoleInput.readLong("assignment id", true, null),
                         AssignmentScore::new, this::readAssignmentScore)

@@ -47,7 +47,7 @@ public class TaskMenu {
                 .show();
     }
 
-    private void taskTemplateMenu() {
+    public void taskTemplateMenu() {
         CrudMenu.create("Task Templates", taskTemplateDao, this::printTaskTemplates,
                         () -> ConsoleInput.readLong("template id", true, null),
                         TaskTemplate::new, this::readTaskTemplate)
@@ -73,7 +73,7 @@ public class TaskMenu {
                 r -> new Object[] {r.getTemplateId(), r.getName(), r.getCategory(), r.getDurationMin(), r.getDefaultPriority(), r.getDescription(), r.getIsSystem(), r.getUpdatedBy(), r.getUpdatedAt()});
     }
 
-    private void templateSkillMenu() {
+    public void templateSkillMenu() {
         new Menu("Template Skills")
                 .add("List all", () -> printTemplateSkills(templateSkillDao.findAll()))
                 .add("Find by id", () -> MenuSupport.showOne(templateSkillDao.findById(
@@ -113,7 +113,7 @@ public class TaskMenu {
                 r -> new Object[] {r.getTemplateId(), r.getSkillId()});
     }
 
-    private void taskMenu() {
+    public void taskMenu() {
         CrudMenu.create("Tasks", taskDao, this::printTasks,
                         () -> ConsoleInput.readLong("task id", true, null),
                         Task::new, this::readTask)
@@ -158,7 +158,7 @@ public class TaskMenu {
                 r -> new Object[] {r.getTaskId(), r.getTaskCode(), r.getTemplateId(), r.getPriority(), r.getSource(), r.getSourceRef(), r.getRoomNo(), r.getFloorNo(), r.getDescription(), r.getAssignedEmployeeId(), r.getCreatedBy(), r.getCreatedAt(), r.getDueAt(), r.getStartedAt(), r.getCompletedAt(), r.getCompletionRemarks()});
     }
 
-    private void taskHistoryMenu() {
+    public void taskHistoryMenu() {
         CrudMenu.create("Task History", taskHistoryDao, this::printTaskHistory,
                         () -> ConsoleInput.readLong("history id", true, null),
                         TaskHistory::new, this::readTaskHistory)
@@ -181,7 +181,7 @@ public class TaskMenu {
                 r -> new Object[] {r.getHistoryId(), r.getTaskId(), r.getAction(), r.getNote(), r.getDoneBy(), r.getDoneAt()});
     }
 
-    private void escalationMenu() {
+    public void escalationMenu() {
         CrudMenu.create("Escalations", escalationDao, this::printEscalations,
                         () -> ConsoleInput.readLong("escalation id", true, null),
                         Escalation::new, this::readEscalation)

@@ -7,6 +7,7 @@ import com.optiserve.auth.entity.User;
 import com.optiserve.auth.entity.UserFloor;
 import com.optiserve.common.util.ConsoleInput;
 import com.optiserve.common.util.TablePrinter;
+import com.optiserve.common.util.Validation;
 import org.mindrot.jbcrypt.BCrypt;
 
 import java.util.List;
@@ -29,7 +30,7 @@ public class AuthMenu {
                 .show();
     }
 
-    private void userMenu() {
+    public void userMenu() {
         CrudMenu.create("Users", userDao, this::printUsers,
                         () -> ConsoleInput.readLong("user id", true, null),
                         User::new, this::readUser)
@@ -40,20 +41,32 @@ public class AuthMenu {
     }
 
     private User readUser(User row) {
-        row.setUsername(ConsoleInput.readString("username", true, row.getUsername()));
-        row.setFullName(ConsoleInput.readString("full name", true, row.getFullName()));
-        row.setEmail(ConsoleInput.readString("email", true, row.getEmail()));
-        row.setPhone(ConsoleInput.readString("phone", false, row.getPhone()));
+        row.setUsername(ConsoleInput.readString("username", true, row.getUsername(), value -> checkUsername(value, row)));
+        row.setFullName(ConsoleInput.readString("full name", true, row.getFullName(), Validation::name));
+        row.setEmail(ConsoleInput.readString("email", true, row.getEmail(), Validation::email));
+        row.setPhone(ConsoleInput.readString("phone", true, row.getPhone(), Validation::phone));
         readPassword(row);
         row.setRole(ConsoleInput.readEnum("role", true, row.getRole(), Role.class));
         row.setIsActive(ConsoleInput.readBoolean("is active", false, row.getIsActive()));
         return row;
     }
 
+    /** Same rule as the demo: 3-20 lowercase characters, and not used by another user. */
+    private String checkUsername(String value, User row) {
+        String problem = Validation.username(value);
+        if (!problem.isEmpty()) {
+            return problem;
+        }
+        boolean taken = userDao.findByUsername(value.trim())
+                .filter(other -> !other.getUserId().equals(row.getUserId()))
+                .isPresent();
+        return taken ? "Username already exists" : "";
+    }
+
     /** Only the BCrypt hash is saved; the password itself never reaches the database. */
     private void readPassword(User row) {
         String hint = row.getPasswordHash() == null ? "password" : "new password (Enter = keep)";
-        String password = ConsoleInput.readString(hint, row.getPasswordHash() == null, null);
+        String password = ConsoleInput.readString(hint, row.getPasswordHash() == null, null, Validation::password);
         if (password != null) {
             row.setPasswordHash(BCrypt.hashpw(password, BCrypt.gensalt()));
         }
@@ -66,7 +79,7 @@ public class AuthMenu {
                 r -> new Object[] {r.getUserId(), r.getUsername(), r.getFullName(), r.getEmail(), r.getPhone(), r.getRole(), r.getIsActive(), r.getCreatedAt(), r.getUpdatedAt()});
     }
 
-    private void userFloorMenu() {
+    public void userFloorMenu() {
         new Menu("User Floors")
                 .add("List all", () -> printUserFloors(userFloorDao.findAll()))
                 .add("Find by id", () -> MenuSupport.showOne(userFloorDao.findById(

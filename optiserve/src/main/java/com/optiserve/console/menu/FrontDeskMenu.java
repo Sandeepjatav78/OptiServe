@@ -3,6 +3,7 @@ package com.optiserve.console.menu;
 import com.optiserve.common.enums.Priority;
 import com.optiserve.common.util.ConsoleInput;
 import com.optiserve.common.util.TablePrinter;
+import com.optiserve.common.util.Validation;
 import com.optiserve.frontdesk.dao.BookingDao;
 import com.optiserve.frontdesk.dao.GuestDao;
 import com.optiserve.frontdesk.dao.InspectionDao;
@@ -46,7 +47,7 @@ public class FrontDeskMenu {
                 .show();
     }
 
-    private void roomMenu() {
+    public void roomMenu() {
         CrudMenu.create("Rooms", roomDao, this::printRooms,
                         () -> ConsoleInput.readInt("room no", true, null),
                         Room::new, this::readRoom)
@@ -73,7 +74,7 @@ public class FrontDeskMenu {
                 r -> new Object[] {r.getRoomNo(), r.getFloorNo(), r.getRoomType(), r.getStatus()});
     }
 
-    private void guestMenu() {
+    public void guestMenu() {
         CrudMenu.create("Guests", guestDao, this::printGuests,
                         () -> ConsoleInput.readLong("guest id", true, null),
                         Guest::new, this::readGuest)
@@ -82,10 +83,10 @@ public class FrontDeskMenu {
     }
 
     private Guest readGuest(Guest row) {
-        row.setFullName(ConsoleInput.readString("full name", true, row.getFullName()));
-        row.setMobile(ConsoleInput.readString("mobile", true, row.getMobile()));
+        row.setFullName(ConsoleInput.readString("full name", true, row.getFullName(), Validation::name));
+        row.setMobile(ConsoleInput.readString("mobile", true, row.getMobile(), Validation::phone));
         row.setProofType(ConsoleInput.readEnum("proof type", true, row.getProofType(), ProofType.class));
-        row.setIdNumber(ConsoleInput.readString("id number", true, row.getIdNumber()));
+        row.setIdNumber(ConsoleInput.readString("id number", true, row.getIdNumber(), Validation::idNumber));
         return row;
     }
 
@@ -96,7 +97,7 @@ public class FrontDeskMenu {
                 r -> new Object[] {r.getGuestId(), r.getFullName(), r.getMobile(), r.getProofType(), r.getIdNumber()});
     }
 
-    private void bookingMenu() {
+    public void bookingMenu() {
         CrudMenu.create("Bookings", bookingDao, this::printBookings,
                         () -> ConsoleInput.readLong("booking id", true, null),
                         Booking::new, this::readBooking)
@@ -144,7 +145,7 @@ public class FrontDeskMenu {
                 r -> new Object[] {r.getBookingId(), r.getBookingCode(), r.getGuestId(), r.getRoomNo(), r.getCheckInDate(), r.getNights(), r.getCheckoutDate(), r.getRoomVacated(), r.getPaymentCompleted(), r.getKeysReturned(), r.getCheckedInBy(), r.getCheckedOutBy()});
     }
 
-    private void serviceRequestMenu() {
+    public void serviceRequestMenu() {
         CrudMenu.create("Service Requests", serviceRequestDao, this::printServiceRequests,
                         () -> ConsoleInput.readLong("request id", true, null),
                         ServiceRequest::new, this::readServiceRequest)
@@ -170,7 +171,7 @@ public class FrontDeskMenu {
                 r -> new Object[] {r.getRequestId(), r.getRequestCode(), r.getBookingId(), r.getTemplateId(), r.getPriority(), r.getDescription(), r.getTaskId(), r.getCreatedBy(), r.getCreatedAt()});
     }
 
-    private void inspectionMenu() {
+    public void inspectionMenu() {
         CrudMenu.create("Inspections", inspectionDao, this::printInspections,
                         () -> ConsoleInput.readLong("inspection id", true, null),
                         Inspection::new, this::readInspection)

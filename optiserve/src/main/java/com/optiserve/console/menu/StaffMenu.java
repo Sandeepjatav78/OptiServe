@@ -2,6 +2,7 @@ package com.optiserve.console.menu;
 
 import com.optiserve.common.util.ConsoleInput;
 import com.optiserve.common.util.TablePrinter;
+import com.optiserve.common.util.Validation;
 import com.optiserve.staff.dao.AttendanceDao;
 import com.optiserve.staff.dao.EmployeeDao;
 import com.optiserve.staff.dao.EmployeeSkillDao;
@@ -45,7 +46,7 @@ public class StaffMenu {
                 .show();
     }
 
-    private void shiftMenu() {
+    public void shiftMenu() {
         CrudMenu.create("Shifts", shiftDao, this::printShifts,
                         () -> ConsoleInput.readLong("shift id", true, null),
                         Shift::new, this::readShift)
@@ -67,7 +68,7 @@ public class StaffMenu {
                 r -> new Object[] {r.getShiftId(), r.getName(), r.getStartTime(), r.getEndTime()});
     }
 
-    private void skillMenu() {
+    public void skillMenu() {
         CrudMenu.create("Skills", skillDao, this::printSkills,
                         () -> ConsoleInput.readLong("skill id", true, null),
                         Skill::new, this::readSkill)
@@ -87,7 +88,7 @@ public class StaffMenu {
                 r -> new Object[] {r.getSkillId(), r.getName()});
     }
 
-    private void employeeMenu() {
+    public void employeeMenu() {
         CrudMenu.create("Employees", employeeDao, this::printEmployees,
                         () -> ConsoleInput.readLong("employee id", true, null),
                         Employee::new, this::readEmployee)
@@ -99,9 +100,9 @@ public class StaffMenu {
     }
 
     private Employee readEmployee(Employee row) {
-        row.setFullName(ConsoleInput.readString("full name", true, row.getFullName()));
-        row.setEmail(ConsoleInput.readString("email", true, row.getEmail()));
-        row.setPhone(ConsoleInput.readString("phone", false, row.getPhone()));
+        row.setFullName(ConsoleInput.readString("full name", true, row.getFullName(), Validation::name));
+        row.setEmail(ConsoleInput.readString("email", true, row.getEmail(), Validation::email));
+        row.setPhone(ConsoleInput.readString("phone", true, row.getPhone(), Validation::phone));
         row.setDesignation(ConsoleInput.readEnum("designation", true, row.getDesignation(), Designation.class));
         row.setShiftId(ConsoleInput.readLong("shift id", true, row.getShiftId()));
         row.setHomeFloor(ConsoleInput.readShort("home floor", true, row.getHomeFloor()));
@@ -117,7 +118,7 @@ public class StaffMenu {
                 r -> new Object[] {r.getEmployeeId(), r.getEmpCode(), r.getFullName(), r.getEmail(), r.getPhone(), r.getDesignation(), r.getShiftId(), r.getHomeFloor(), r.getCurrentFloor(), r.getIsActive(), r.getCreatedAt()});
     }
 
-    private void employeeSkillMenu() {
+    public void employeeSkillMenu() {
         new Menu("Employee Skills")
                 .add("List all", () -> printEmployeeSkills(employeeSkillDao.findAll()))
                 .add("Find by id", () -> MenuSupport.showOne(employeeSkillDao.findById(
@@ -160,7 +161,7 @@ public class StaffMenu {
                 r -> new Object[] {r.getEmployeeId(), r.getSkillId(), r.getSkillLevel()});
     }
 
-    private void attendanceMenu() {
+    public void attendanceMenu() {
         CrudMenu.create("Attendance", attendanceDao, this::printAttendance,
                         () -> ConsoleInput.readLong("attendance id", true, null),
                         Attendance::new, this::readAttendance)

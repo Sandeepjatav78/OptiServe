@@ -12,6 +12,7 @@ public class Menu {
     private final String title;
     private final List<String> labels = new ArrayList<>();
     private final List<Runnable> actions = new ArrayList<>();
+    private String exitLabel = "Back";
 
     public Menu(String title) {
         this.title = title;
@@ -23,13 +24,19 @@ public class Menu {
         return this;
     }
 
+    /** The text of option 0, for example "Exit" or "Logout". */
+    public Menu exitLabel(String exitLabel) {
+        this.exitLabel = exitLabel;
+        return this;
+    }
+
     public void show() {
         while (true) {
             System.out.println("\n=== " + title + " ===");
             for (int i = 0; i < labels.size(); i++) {
                 System.out.println("  " + (i + 1) + "  " + labels.get(i));
             }
-            System.out.println("  0  Back / Exit");
+            System.out.println("  0  " + exitLabel);
 
             int choice = ConsoleInput.menuChoice();
             if (choice == 0) {

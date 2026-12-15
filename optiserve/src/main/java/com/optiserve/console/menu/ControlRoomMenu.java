@@ -3,6 +3,7 @@ package com.optiserve.console.menu;
 import com.optiserve.common.enums.Priority;
 import com.optiserve.common.util.ConsoleInput;
 import com.optiserve.common.util.TablePrinter;
+import com.optiserve.common.util.Validation;
 import com.optiserve.controlroom.dao.EnergyReadingDao;
 import com.optiserve.controlroom.dao.MaintenanceRequestDao;
 import com.optiserve.controlroom.entity.EnergyReading;
@@ -28,7 +29,7 @@ public class ControlRoomMenu {
                 .show();
     }
 
-    private void energyReadingMenu() {
+    public void energyReadingMenu() {
         CrudMenu.create("Energy Readings", energyReadingDao, this::printEnergyReadings,
                         () -> ConsoleInput.readLong("reading id", true, null),
                         EnergyReading::new, this::readEnergyReading)
@@ -55,7 +56,7 @@ public class ControlRoomMenu {
                 r -> new Object[] {r.getReadingId(), r.getRoomNo(), r.getReadingDate(), r.getConsumptionKwh(), r.getThresholdKwh(), r.getRemarks(), r.getRecordedBy(), r.getRecordedAt()});
     }
 
-    private void maintenanceRequestMenu() {
+    public void maintenanceRequestMenu() {
         CrudMenu.create("Maintenance Requests", maintenanceRequestDao, this::printMaintenanceRequests,
                         () -> ConsoleInput.readLong("request id", true, null),
                         MaintenanceRequest::new, this::readMaintenanceRequest)
@@ -68,7 +69,7 @@ public class ControlRoomMenu {
         row.setRoomNo(ConsoleInput.readInt("room no", true, row.getRoomNo()));
         row.setTemplateId(ConsoleInput.readLong("template id", true, row.getTemplateId()));
         row.setPriority(ConsoleInput.readEnum("priority", true, row.getPriority(), Priority.class));
-        row.setDescription(ConsoleInput.readString("description", true, row.getDescription()));
+        row.setDescription(ConsoleInput.readString("description", true, row.getDescription(), Validation::description));
         row.setReadingId(ConsoleInput.readLong("reading id", false, row.getReadingId()));
         row.setInspectionId(ConsoleInput.readLong("inspection id", false, row.getInspectionId()));
         row.setTaskId(ConsoleInput.readLong("task id", false, row.getTaskId()));

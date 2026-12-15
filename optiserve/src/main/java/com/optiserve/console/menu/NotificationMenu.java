@@ -22,7 +22,7 @@ public class NotificationMenu {
                 .show();
     }
 
-    private void notificationMenu() {
+    public void notificationMenu() {
         CrudMenu.create("Notifications", notificationDao, this::printNotifications,
                         () -> ConsoleInput.readLong("notification id", true, null),
                         Notification::new, this::readNotification)

@@ -82,8 +82,10 @@ public final class ConsoleInput {
             }
             try {
                 return parser.apply(s);
+            } catch (NumberFormatException e) {
+                System.out.println("    Enter a valid number.");
             } catch (RuntimeException e) {
-                System.out.println("    Invalid value: " + e.getMessage());
+                System.out.println("    " + e.getMessage());
             }
         }
     }
@@ -92,6 +94,37 @@ public final class ConsoleInput {
 
     public static String readString(String label, boolean required, String current) {
         return read(label, required, current, null, s -> s);
+    }
+
+    /** Like readString, but check returns "" for a good value or the message to show (see Validation). */
+    public static String readString(String label, boolean required, String current, Function<String, String> check) {
+        return read(label, required, current, null, checked(check, s -> s));
+    }
+
+    /** Like readInt, but check is run on the typed text first (see Validation). */
+    public static Integer readInt(String label, boolean required, Integer current, Function<String, String> check) {
+        return read(label, required, current, "number", checked(check, Integer::valueOf));
+    }
+
+    /** Reads a password. It is hidden when the program runs in a real terminal. */
+    public static String readPassword(String label, Function<String, String> check) {
+        while (true) {
+            String password;
+            if (System.console() != null) {
+                char[] typed = System.console().readPassword("  " + label + ": ");
+                password = typed == null ? null : new String(typed);
+            } else {
+                password = line("  " + label + ": ");
+            }
+            if (password == null) {
+                throw new IllegalStateException("Input ended");
+            }
+            String problem = check.apply(password);
+            if (problem.isEmpty()) {
+                return password;
+            }
+            System.out.println("    " + problem + ".");
+        }
     }
 
     public static Long readLong(String label, boolean required, Long current) {
@@ -115,7 +148,7 @@ public final class ConsoleInput {
             switch (s.toLowerCase()) {
                 case "y": case "yes": case "true": case "1": return Boolean.TRUE;
                 case "n": case "no": case "false": case "0": return Boolean.FALSE;
-                default: throw new IllegalArgumentException("type y or n");
+                default: throw new IllegalArgumentException("Type y or n.");
             }
         });
     }
@@ -157,15 +190,30 @@ public final class ConsoleInput {
             } catch (NumberFormatException ignored) {
                 // not a number: try the name
             }
-            return Enum.valueOf(type, s.toUpperCase());
+            try {
+                return Enum.valueOf(type, s.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("Choose one of the listed options.");
+            }
         });
+    }
+
+    /** Runs the check before the value is converted; a message from the check is shown to the user. */
+    private static <T> Function<String, T> checked(Function<String, String> check, Function<String, T> parser) {
+        return s -> {
+            String problem = check.apply(s);
+            if (!problem.isEmpty()) {
+                throw new IllegalArgumentException(problem + ".");
+            }
+            return parser.apply(s);
+        };
     }
 
     private static <T> T parse(java.util.function.Supplier<T> s) {
         try {
             return s.get();
         } catch (DateTimeParseException e) {
-            throw new IllegalArgumentException("wrong format");
+            throw new IllegalArgumentException("Wrong format.");
         }
     }
 }

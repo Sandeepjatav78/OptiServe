@@ -2,6 +2,7 @@ package com.optiserve.console.menu;
 
 import com.optiserve.common.util.ConsoleInput;
 import com.optiserve.common.util.TablePrinter;
+import com.optiserve.common.util.Validation;
 import com.optiserve.inventory.dao.FloorStockDao;
 import com.optiserve.inventory.dao.InternalRequestDao;
 import com.optiserve.inventory.dao.ItemDao;
@@ -46,7 +47,7 @@ public class InventoryMenu {
                 .show();
     }
 
-    private void vendorMenu() {
+    public void vendorMenu() {
         CrudMenu.create("Vendors", vendorDao, this::printVendors,
                         () -> ConsoleInput.readLong("vendor id", true, null),
                         Vendor::new, this::readVendor)
@@ -57,8 +58,8 @@ public class InventoryMenu {
     private Vendor readVendor(Vendor row) {
         row.setName(ConsoleInput.readString("name", true, row.getName()));
         row.setSector(ConsoleInput.readEnum("sector", true, row.getSector(), Sector.class));
-        row.setContactPerson(ConsoleInput.readString("contact person", false, row.getContactPerson()));
-        row.setPhone(ConsoleInput.readString("phone", false, row.getPhone()));
+        row.setContactPerson(ConsoleInput.readString("contact person", false, row.getContactPerson(), Validation::name));
+        row.setPhone(ConsoleInput.readString("phone", false, row.getPhone(), Validation::phone));
         row.setLeadDays(ConsoleInput.readShort("lead days", true, row.getLeadDays()));
         return row;
     }
@@ -70,7 +71,7 @@ public class InventoryMenu {
                 r -> new Object[] {r.getVendorId(), r.getName(), r.getSector(), r.getContactPerson(), r.getPhone(), r.getLeadDays()});
     }
 
-    private void itemMenu() {
+    public void itemMenu() {
         CrudMenu.create("Items", itemDao, this::printItems,
                         () -> ConsoleInput.readLong("item id", true, null),
                         Item::new, this::readItem)
@@ -97,7 +98,7 @@ public class InventoryMenu {
                 r -> new Object[] {r.getItemId(), r.getItemCode(), r.getName(), r.getCategory(), r.getUnit(), r.getCentralQty(), r.getMinThreshold(), r.getFloorParLevel()});
     }
 
-    private void floorStockMenu() {
+    public void floorStockMenu() {
         new Menu("Floor Stock")
                 .add("List all", () -> printFloorStock(floorStockDao.findAll()))
                 .add("Find by id", () -> MenuSupport.showOne(floorStockDao.findById(
@@ -144,7 +145,7 @@ public class InventoryMenu {
                 r -> new Object[] {r.getItemId(), r.getFloorNo(), r.getQty()});
     }
 
-    private void internalRequestMenu() {
+    public void internalRequestMenu() {
         CrudMenu.create("Internal Requests", internalRequestDao, this::printInternalRequests,
                         () -> ConsoleInput.readLong("request id", true, null),
                         InternalRequest::new, this::readInternalRequest)
@@ -161,7 +162,7 @@ public class InventoryMenu {
 
     private InternalRequest readInternalRequest(InternalRequest row) {
         row.setItemId(ConsoleInput.readLong("item id", true, row.getItemId()));
-        row.setQtyRequested(ConsoleInput.readInt("qty requested", true, row.getQtyRequested()));
+        row.setQtyRequested(ConsoleInput.readInt("qty requested", true, row.getQtyRequested(), Validation::quantity));
         row.setFloorNo(ConsoleInput.readShort("floor no", true, row.getFloorNo()));
         row.setReason(ConsoleInput.readString("reason", false, row.getReason()));
         row.setInspectionId(ConsoleInput.readLong("inspection id", false, row.getInspectionId()));
@@ -191,7 +192,7 @@ public class InventoryMenu {
                 r -> new Object[] {r.getRequestId(), r.getRequestCode(), r.getItemId(), r.getQtyRequested(), r.getFloorNo(), r.getReason(), r.getInspectionId(), r.getRequestedBy(), r.getRequestedAt(), r.getDecision(), r.getQtyApproved(), r.getDecidedBy(), r.getDecidedAt(), r.getDeliveryTaskId()});
     }
 
-    private void vendorOrderMenu() {
+    public void vendorOrderMenu() {
         CrudMenu.create("Vendor Orders", vendorOrderDao, this::printVendorOrders,
                         () -> ConsoleInput.readLong("order id", true, null),
                         VendorOrder::new, this::readVendorOrder)
@@ -207,7 +208,7 @@ public class InventoryMenu {
         row.setItemId(ConsoleInput.readLong("item id", true, row.getItemId()));
         row.setVendorId(ConsoleInput.readLong("vendor id", true, row.getVendorId()));
         row.setOrderType(ConsoleInput.readEnum("order type", true, row.getOrderType(), OrderType.class));
-        row.setQtyOrdered(ConsoleInput.readInt("qty ordered", true, row.getQtyOrdered()));
+        row.setQtyOrdered(ConsoleInput.readInt("qty ordered", true, row.getQtyOrdered(), Validation::quantity));
         if (row.getOrderId() != null) {
             row.setQtyReceived(ConsoleInput.readInt("qty received", false, row.getQtyReceived()));
         }
