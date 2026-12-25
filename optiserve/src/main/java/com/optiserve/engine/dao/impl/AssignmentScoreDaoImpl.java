@@ -1,63 +1,144 @@
 package com.optiserve.engine.dao.impl;
 
-import com.optiserve.common.db.JdbcHelper;
+import com.optiserve.common.db.ConnectionProvider;
+import com.optiserve.common.db.JdbcUtil;
+import com.optiserve.common.exception.DataAccessException;
 import com.optiserve.engine.dao.AssignmentScoreDao;
 import com.optiserve.engine.entity.AssignmentScore;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/** JDBC code for the assignment_scores table. */
+/** Reads and writes the assignment_scores table with plain JDBC. */
 public class AssignmentScoreDaoImpl implements AssignmentScoreDao {
+    private final ConnectionProvider connections;
 
-    private static final String SELECT = "SELECT * FROM assignment_scores";
-
-    private final JdbcHelper jdbc;
-
-    public AssignmentScoreDaoImpl(JdbcHelper jdbc) {
-        this.jdbc = jdbc;
+    public AssignmentScoreDaoImpl(ConnectionProvider connections) {
+        this.connections = connections;
     }
 
-    public AssignmentScore insert(AssignmentScore row) {
+    public AssignmentScore insert(AssignmentScore assignmentScore) {
         String sql = "INSERT INTO assignment_scores (assignment_id, skill_score, floor_proximity_score, pending_workload_score, shift_buffer_score, room_priority_score) "
                 + "VALUES (?, ?, ?, ?, ?, ?) "
                 + "RETURNING *";
-        return jdbc.insert(sql, this::mapRow, row.getAssignmentId(), row.getSkillScore(), row.getFloorProximityScore(), row.getPendingWorkloadScore(), row.getShiftBufferScore(), row.getRoomPriorityScore());
+
+        try (Connection con = connections.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setObject(1, assignmentScore.getAssignmentId());
+            ps.setObject(2, assignmentScore.getSkillScore());
+            ps.setObject(3, assignmentScore.getFloorProximityScore());
+            ps.setObject(4, assignmentScore.getPendingWorkloadScore());
+            ps.setObject(5, assignmentScore.getShiftBufferScore());
+            ps.setObject(6, assignmentScore.getRoomPriorityScore());
+
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return mapRow(rs);
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
     }
 
     public Optional<AssignmentScore> findById(Long assignmentId) {
-        return jdbc.queryOne(SELECT + " WHERE assignment_id = ?", this::mapRow, assignmentId);
+        String sql = "SELECT * FROM assignment_scores "
+                + "WHERE assignment_id = ?";
+
+        try (Connection con = connections.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setObject(1, assignmentId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(mapRow(rs));
+                }
+                return Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
     }
 
     public List<AssignmentScore> findAll() {
-        return jdbc.queryList(SELECT + " ORDER BY assignment_id", this::mapRow);
+        String sql = "SELECT * FROM assignment_scores "
+                + "ORDER BY assignment_id";
+
+        try (Connection con = connections.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            try (ResultSet rs = ps.executeQuery()) {
+                List<AssignmentScore> list = new ArrayList<>();
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+                return list;
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
     }
 
-    public boolean update(AssignmentScore row) {
-        String sql = "UPDATE assignment_scores SET skill_score = ?, floor_proximity_score = ?, pending_workload_score = ?, shift_buffer_score = ?, room_priority_score = ? "
+    public boolean update(AssignmentScore assignmentScore) {
+        String sql = "UPDATE assignment_scores "
+                + "SET skill_score = ?, floor_proximity_score = ?, pending_workload_score = ?, shift_buffer_score = ?, room_priority_score = ? "
                 + "WHERE assignment_id = ?";
-        return jdbc.update(sql, row.getSkillScore(), row.getFloorProximityScore(), row.getPendingWorkloadScore(), row.getShiftBufferScore(), row.getRoomPriorityScore(), row.getAssignmentId()) > 0;
+
+        try (Connection con = connections.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setObject(1, assignmentScore.getSkillScore());
+            ps.setObject(2, assignmentScore.getFloorProximityScore());
+            ps.setObject(3, assignmentScore.getPendingWorkloadScore());
+            ps.setObject(4, assignmentScore.getShiftBufferScore());
+            ps.setObject(5, assignmentScore.getRoomPriorityScore());
+            ps.setObject(6, assignmentScore.getAssignmentId());
+
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
     }
 
     public boolean deleteById(Long assignmentId) {
-        return jdbc.update("DELETE FROM assignment_scores WHERE assignment_id = ?", assignmentId) > 0;
+        String sql = "DELETE FROM assignment_scores "
+                + "WHERE assignment_id = ?";
+
+        try (Connection con = connections.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setObject(1, assignmentId);
+
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
     }
 
     public long count() {
-        return jdbc.queryLong("SELECT COUNT(*) FROM assignment_scores");
+        String sql = "SELECT COUNT(*) FROM assignment_scores";
+
+        try (Connection con = connections.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getLong(1);
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
     }
 
-    /** Turns the current database row into an object. */
+    /** Builds one assignment score from the current row of the result. */
     private AssignmentScore mapRow(ResultSet rs) throws SQLException {
-        AssignmentScore row = new AssignmentScore();
-        row.setAssignmentId(rs.getObject("assignment_id", Long.class));
-        row.setSkillScore(JdbcHelper.getShort(rs, "skill_score"));
-        row.setFloorProximityScore(JdbcHelper.getShort(rs, "floor_proximity_score"));
-        row.setPendingWorkloadScore(JdbcHelper.getShort(rs, "pending_workload_score"));
-        row.setShiftBufferScore(JdbcHelper.getShort(rs, "shift_buffer_score"));
-        row.setRoomPriorityScore(JdbcHelper.getShort(rs, "room_priority_score"));
-        return row;
+        AssignmentScore assignmentScore = new AssignmentScore();
+        assignmentScore.setAssignmentId(rs.getObject("assignment_id", Long.class));
+        assignmentScore.setSkillScore(JdbcUtil.getShort(rs, "skill_score"));
+        assignmentScore.setFloorProximityScore(JdbcUtil.getShort(rs, "floor_proximity_score"));
+        assignmentScore.setPendingWorkloadScore(JdbcUtil.getShort(rs, "pending_workload_score"));
+        assignmentScore.setShiftBufferScore(JdbcUtil.getShort(rs, "shift_buffer_score"));
+        assignmentScore.setRoomPriorityScore(JdbcUtil.getShort(rs, "room_priority_score"));
+        return assignmentScore;
     }
 }

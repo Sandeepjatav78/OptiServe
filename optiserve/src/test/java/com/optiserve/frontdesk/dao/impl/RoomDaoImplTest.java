@@ -13,7 +13,7 @@ import java.util.List;
 class RoomDaoImplTest {
 
     private final FakeDb db = new FakeDb();
-    private final RoomDaoImpl dao = new RoomDaoImpl(db.jdbc());
+    private final RoomDaoImpl dao = new RoomDaoImpl(db.connections());
 
     @Test
     void insertRunsInsertStatement() throws SQLException {

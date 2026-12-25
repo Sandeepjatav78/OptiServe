@@ -13,7 +13,7 @@ import java.util.List;
 class ShiftDaoImplTest {
 
     private final FakeDb db = new FakeDb();
-    private final ShiftDaoImpl dao = new ShiftDaoImpl(db.jdbc());
+    private final ShiftDaoImpl dao = new ShiftDaoImpl(db.connections());
 
     @Test
     void insertRunsInsertStatement() throws SQLException {

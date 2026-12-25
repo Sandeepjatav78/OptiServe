@@ -13,7 +13,7 @@ import java.util.List;
 class TaskDaoImplTest {
 
     private final FakeDb db = new FakeDb();
-    private final TaskDaoImpl dao = new TaskDaoImpl(db.jdbc());
+    private final TaskDaoImpl dao = new TaskDaoImpl(db.connections());
 
     @Test
     void insertRunsInsertStatement() throws SQLException {

@@ -13,7 +13,7 @@ import java.util.List;
 class InternalRequestDaoImplTest {
 
     private final FakeDb db = new FakeDb();
-    private final InternalRequestDaoImpl dao = new InternalRequestDaoImpl(db.jdbc());
+    private final InternalRequestDaoImpl dao = new InternalRequestDaoImpl(db.connections());
 
     @Test
     void insertRunsInsertStatement() throws SQLException {

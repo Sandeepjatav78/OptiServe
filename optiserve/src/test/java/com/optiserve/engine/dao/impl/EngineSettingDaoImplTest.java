@@ -13,7 +13,7 @@ import java.util.List;
 class EngineSettingDaoImplTest {
 
     private final FakeDb db = new FakeDb();
-    private final EngineSettingDaoImpl dao = new EngineSettingDaoImpl(db.jdbc());
+    private final EngineSettingDaoImpl dao = new EngineSettingDaoImpl(db.connections());
 
     @Test
     void insertRunsInsertStatement() throws SQLException {

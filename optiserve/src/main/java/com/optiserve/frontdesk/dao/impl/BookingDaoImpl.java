@@ -1,88 +1,232 @@
 package com.optiserve.frontdesk.dao.impl;
 
-import com.optiserve.common.db.JdbcHelper;
+import com.optiserve.common.db.ConnectionProvider;
+import com.optiserve.common.db.JdbcUtil;
+import com.optiserve.common.exception.DataAccessException;
 import com.optiserve.frontdesk.dao.BookingDao;
 import com.optiserve.frontdesk.entity.Booking;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/** JDBC code for the bookings table. */
+/** Reads and writes the bookings table with plain JDBC. */
 public class BookingDaoImpl implements BookingDao {
+    private final ConnectionProvider connections;
 
-    private static final String SELECT = "SELECT * FROM bookings";
-
-    private final JdbcHelper jdbc;
-
-    public BookingDaoImpl(JdbcHelper jdbc) {
-        this.jdbc = jdbc;
+    public BookingDaoImpl(ConnectionProvider connections) {
+        this.connections = connections;
     }
 
-    public Booking insert(Booking row) {
+    public Booking insert(Booking booking) {
         String sql = "INSERT INTO bookings (guest_id, room_no, check_in_date, nights, checked_in_by) "
                 + "VALUES (?, ?, ?, ?, ?) "
                 + "RETURNING *";
-        return jdbc.insert(sql, this::mapRow, row.getGuestId(), row.getRoomNo(), row.getCheckInDate(), row.getNights(), row.getCheckedInBy());
+
+        try (Connection con = connections.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setObject(1, booking.getGuestId());
+            ps.setObject(2, booking.getRoomNo());
+            ps.setObject(3, booking.getCheckInDate());
+            ps.setObject(4, booking.getNights());
+            ps.setObject(5, booking.getCheckedInBy());
+
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return mapRow(rs);
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
     }
 
     public Optional<Booking> findById(Long bookingId) {
-        return jdbc.queryOne(SELECT + " WHERE booking_id = ?", this::mapRow, bookingId);
+        String sql = "SELECT * FROM bookings "
+                + "WHERE booking_id = ?";
+
+        try (Connection con = connections.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setObject(1, bookingId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(mapRow(rs));
+                }
+                return Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
     }
 
     public List<Booking> findAll() {
-        return jdbc.queryList(SELECT + " ORDER BY booking_id", this::mapRow);
+        String sql = "SELECT * FROM bookings "
+                + "ORDER BY booking_id";
+
+        try (Connection con = connections.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            try (ResultSet rs = ps.executeQuery()) {
+                List<Booking> list = new ArrayList<>();
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+                return list;
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
     }
 
-    public boolean update(Booking row) {
-        String sql = "UPDATE bookings SET guest_id = ?, room_no = ?, check_in_date = ?, nights = ?, checkout_date = ?, room_vacated = ?, payment_completed = ?, keys_returned = ?, checked_in_by = ?, checked_out_by = ? "
+    public boolean update(Booking booking) {
+        String sql = "UPDATE bookings "
+                + "SET guest_id = ?, room_no = ?, check_in_date = ?, nights = ?, checkout_date = ?, room_vacated = ?, payment_completed = ?, keys_returned = ?, checked_in_by = ?, checked_out_by = ? "
                 + "WHERE booking_id = ?";
-        return jdbc.update(sql, row.getGuestId(), row.getRoomNo(), row.getCheckInDate(), row.getNights(), row.getCheckoutDate(), row.getRoomVacated(), row.getPaymentCompleted(), row.getKeysReturned(), row.getCheckedInBy(), row.getCheckedOutBy(), row.getBookingId()) > 0;
+
+        try (Connection con = connections.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setObject(1, booking.getGuestId());
+            ps.setObject(2, booking.getRoomNo());
+            ps.setObject(3, booking.getCheckInDate());
+            ps.setObject(4, booking.getNights());
+            ps.setObject(5, booking.getCheckoutDate());
+            ps.setObject(6, booking.getRoomVacated());
+            ps.setObject(7, booking.getPaymentCompleted());
+            ps.setObject(8, booking.getKeysReturned());
+            ps.setObject(9, booking.getCheckedInBy());
+            ps.setObject(10, booking.getCheckedOutBy());
+            ps.setObject(11, booking.getBookingId());
+
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
     }
 
     public boolean deleteById(Long bookingId) {
-        return jdbc.update("DELETE FROM bookings WHERE booking_id = ?", bookingId) > 0;
+        String sql = "DELETE FROM bookings "
+                + "WHERE booking_id = ?";
+
+        try (Connection con = connections.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setObject(1, bookingId);
+
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
     }
 
     public long count() {
-        return jdbc.queryLong("SELECT COUNT(*) FROM bookings");
+        String sql = "SELECT COUNT(*) FROM bookings";
+
+        try (Connection con = connections.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getLong(1);
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
     }
 
     public Optional<Booking> findByBookingCode(String bookingCode) {
-        return jdbc.queryOne(SELECT + " WHERE booking_code = ?", this::mapRow, bookingCode);
+        String sql = "SELECT * FROM bookings "
+                + "WHERE booking_code = ?";
+
+        try (Connection con = connections.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, bookingCode);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(mapRow(rs));
+                }
+                return Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
     }
 
     public List<Booking> findOpen() {
-        return jdbc.queryList(SELECT + " WHERE checkout_date IS NULL ORDER BY booking_id", this::mapRow);
+        String sql = "SELECT * FROM bookings "
+                + "WHERE checkout_date IS NULL "
+                + "ORDER BY booking_id";
+
+        try (Connection con = connections.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            try (ResultSet rs = ps.executeQuery()) {
+                List<Booking> list = new ArrayList<>();
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+                return list;
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
     }
 
     public Optional<Booking> findOpenByRoom(Integer roomNo) {
-        return jdbc.queryOne(SELECT + " WHERE room_no = ? AND checkout_date IS NULL", this::mapRow, roomNo);
+        String sql = "SELECT * FROM bookings "
+                + "WHERE room_no = ? AND checkout_date IS NULL";
+
+        try (Connection con = connections.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setObject(1, roomNo);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(mapRow(rs));
+                }
+                return Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
     }
 
     public boolean checkOut(Long bookingId, LocalDate checkoutDate, Boolean roomVacated, Boolean paymentCompleted, Boolean keysReturned, Long checkedOutBy) {
-        String sql = "UPDATE bookings SET checkout_date = ?, room_vacated = ?, payment_completed = ?, keys_returned = ?, checked_out_by = ? "
+        String sql = "UPDATE bookings "
+                + "SET checkout_date = ?, room_vacated = ?, payment_completed = ?, keys_returned = ?, checked_out_by = ? "
                 + "WHERE booking_id = ? AND checkout_date IS NULL";
-        return jdbc.update(sql, checkoutDate, roomVacated, paymentCompleted, keysReturned, checkedOutBy, bookingId) > 0;
+
+        try (Connection con = connections.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setObject(1, checkoutDate);
+            ps.setObject(2, roomVacated);
+            ps.setObject(3, paymentCompleted);
+            ps.setObject(4, keysReturned);
+            ps.setObject(5, checkedOutBy);
+            ps.setObject(6, bookingId);
+
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
     }
 
-    /** Turns the current database row into an object. */
+    /** Builds one booking from the current row of the result. */
     private Booking mapRow(ResultSet rs) throws SQLException {
-        Booking row = new Booking();
-        row.setBookingId(rs.getObject("booking_id", Long.class));
-        row.setBookingCode(rs.getString("booking_code"));
-        row.setGuestId(rs.getObject("guest_id", Long.class));
-        row.setRoomNo(rs.getObject("room_no", Integer.class));
-        row.setCheckInDate(rs.getObject("check_in_date", LocalDate.class));
-        row.setNights(JdbcHelper.getShort(rs, "nights"));
-        row.setCheckoutDate(rs.getObject("checkout_date", LocalDate.class));
-        row.setRoomVacated(rs.getObject("room_vacated", Boolean.class));
-        row.setPaymentCompleted(rs.getObject("payment_completed", Boolean.class));
-        row.setKeysReturned(rs.getObject("keys_returned", Boolean.class));
-        row.setCheckedInBy(rs.getObject("checked_in_by", Long.class));
-        row.setCheckedOutBy(rs.getObject("checked_out_by", Long.class));
-        return row;
+        Booking booking = new Booking();
+        booking.setBookingId(rs.getObject("booking_id", Long.class));
+        booking.setBookingCode(rs.getString("booking_code"));
+        booking.setGuestId(rs.getObject("guest_id", Long.class));
+        booking.setRoomNo(rs.getObject("room_no", Integer.class));
+        booking.setCheckInDate(rs.getObject("check_in_date", LocalDate.class));
+        booking.setNights(JdbcUtil.getShort(rs, "nights"));
+        booking.setCheckoutDate(rs.getObject("checkout_date", LocalDate.class));
+        booking.setRoomVacated(rs.getObject("room_vacated", Boolean.class));
+        booking.setPaymentCompleted(rs.getObject("payment_completed", Boolean.class));
+        booking.setKeysReturned(rs.getObject("keys_returned", Boolean.class));
+        booking.setCheckedInBy(rs.getObject("checked_in_by", Long.class));
+        booking.setCheckedOutBy(rs.getObject("checked_out_by", Long.class));
+        return booking;
     }
 }

@@ -8,27 +8,30 @@ import java.util.Optional;
 /** Database operations for the floor_stock table. */
 public interface FloorStockDao {
 
-    /** Adds a row and returns it as saved. */
-    FloorStock insert(FloorStock row);
+    /** Adds a new floor stock and returns it as saved in the database. */
+    FloorStock insert(FloorStock floorStock);
 
-    /** One row by its two key columns. */
+    /** Finds one floor stock by its two key values. Returns empty if there is none. */
     Optional<FloorStock> findById(Long itemId, Short floorNo);
 
-    /** All rows. */
+    /** Returns all rows of the table. */
     List<FloorStock> findAll();
 
-    /** Changes a row. True if it was changed. */
-    boolean update(FloorStock row);
+    /** Changes an existing floor stock. Returns true if a row was changed. */
+    boolean update(FloorStock floorStock);
 
-    /** Removes a row. True if it was removed. */
+    /** Deletes one floor stock. Returns true if a row was deleted. */
     boolean deleteById(Long itemId, Short floorNo);
 
-    /** Number of rows. */
+    /** Returns how many rows the table has. */
     long count();
 
+    /** Find by floor. */
     List<FloorStock> findByFloor(Short floorNo);
 
+    /** Find by item. */
     List<FloorStock> findByItem(Long itemId);
 
+    /** Set quantity. */
     boolean updateQty(Long itemId, Short floorNo, Integer qty);
 }

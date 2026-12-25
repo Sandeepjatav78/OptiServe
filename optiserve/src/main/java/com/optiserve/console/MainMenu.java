@@ -5,7 +5,7 @@ import com.optiserve.auth.bo.impl.AuthBOImpl;
 import com.optiserve.auth.dao.impl.UserDaoImpl;
 import com.optiserve.auth.dao.impl.UserFloorDaoImpl;
 import com.optiserve.auth.entity.Role;
-import com.optiserve.common.db.JdbcHelper;
+import com.optiserve.common.db.ConnectionProvider;
 import com.optiserve.console.menu.AuthMenu;
 import com.optiserve.console.menu.ControlRoomMenu;
 import com.optiserve.console.menu.EngineMenu;
@@ -60,44 +60,44 @@ public class MainMenu {
     private final NotificationMenu notification;
     private final LoginMenu login;
 
-    public MainMenu(JdbcHelper jdbc) {
-        UserDaoImpl userDao = new UserDaoImpl(jdbc);
-        UserFloorDaoImpl userFloorDao = new UserFloorDaoImpl(jdbc);
+    public MainMenu(ConnectionProvider connections) {
+        UserDaoImpl userDao = new UserDaoImpl(connections);
+        UserFloorDaoImpl userFloorDao = new UserFloorDaoImpl(connections);
         auth = new AuthMenu(userDao, userFloorDao);
         staff = new StaffMenu(
-                new ShiftDaoImpl(jdbc),
-                new SkillDaoImpl(jdbc),
-                new EmployeeDaoImpl(jdbc),
-                new EmployeeSkillDaoImpl(jdbc),
-                new AttendanceDaoImpl(jdbc));
+                new ShiftDaoImpl(connections),
+                new SkillDaoImpl(connections),
+                new EmployeeDaoImpl(connections),
+                new EmployeeSkillDaoImpl(connections),
+                new AttendanceDaoImpl(connections));
         task = new TaskMenu(
-                new TaskTemplateDaoImpl(jdbc),
-                new TemplateSkillDaoImpl(jdbc),
-                new TaskDaoImpl(jdbc),
-                new TaskHistoryDaoImpl(jdbc),
-                new EscalationDaoImpl(jdbc));
+                new TaskTemplateDaoImpl(connections),
+                new TemplateSkillDaoImpl(connections),
+                new TaskDaoImpl(connections),
+                new TaskHistoryDaoImpl(connections),
+                new EscalationDaoImpl(connections));
         engine = new EngineMenu(
-                new ModeWeightDaoImpl(jdbc),
-                new EngineSettingDaoImpl(jdbc),
-                new AssignmentDaoImpl(jdbc),
-                new AssignmentScoreDaoImpl(jdbc));
+                new ModeWeightDaoImpl(connections),
+                new EngineSettingDaoImpl(connections),
+                new AssignmentDaoImpl(connections),
+                new AssignmentScoreDaoImpl(connections));
         frontdesk = new FrontDeskMenu(
-                new RoomDaoImpl(jdbc),
-                new GuestDaoImpl(jdbc),
-                new BookingDaoImpl(jdbc),
-                new ServiceRequestDaoImpl(jdbc),
-                new InspectionDaoImpl(jdbc));
+                new RoomDaoImpl(connections),
+                new GuestDaoImpl(connections),
+                new BookingDaoImpl(connections),
+                new ServiceRequestDaoImpl(connections),
+                new InspectionDaoImpl(connections));
         inventory = new InventoryMenu(
-                new VendorDaoImpl(jdbc),
-                new ItemDaoImpl(jdbc),
-                new FloorStockDaoImpl(jdbc),
-                new InternalRequestDaoImpl(jdbc),
-                new VendorOrderDaoImpl(jdbc));
+                new VendorDaoImpl(connections),
+                new ItemDaoImpl(connections),
+                new FloorStockDaoImpl(connections),
+                new InternalRequestDaoImpl(connections),
+                new VendorOrderDaoImpl(connections));
         controlroom = new ControlRoomMenu(
-                new EnergyReadingDaoImpl(jdbc),
-                new MaintenanceRequestDaoImpl(jdbc));
+                new EnergyReadingDaoImpl(connections),
+                new MaintenanceRequestDaoImpl(connections));
         notification = new NotificationMenu(
-                new NotificationDaoImpl(jdbc));
+                new NotificationDaoImpl(connections));
 
         login = new LoginMenu(new AuthBOImpl(userDao, userFloorDao));
     }

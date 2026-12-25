@@ -13,7 +13,7 @@ import java.util.List;
 class FloorStockDaoImplTest {
 
     private final FakeDb db = new FakeDb();
-    private final FloorStockDaoImpl dao = new FloorStockDaoImpl(db.jdbc());
+    private final FloorStockDaoImpl dao = new FloorStockDaoImpl(db.connections());
 
     @Test
     void insertRunsInsertStatement() throws SQLException {

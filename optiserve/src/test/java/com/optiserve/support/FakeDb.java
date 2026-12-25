@@ -1,7 +1,7 @@
 package com.optiserve.support;
 
 import com.optiserve.common.db.ConnectionProvider;
-import com.optiserve.common.db.JdbcHelper;
+
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -31,9 +31,8 @@ public class FakeDb {
         }
     }
 
-    public JdbcHelper jdbc() {
-        ConnectionProvider provider = () -> connection;
-        return new JdbcHelper(provider);
+    public ConnectionProvider connections() {
+        return () -> connection;
     }
 
     public void returnsString(String column, String value) throws SQLException {

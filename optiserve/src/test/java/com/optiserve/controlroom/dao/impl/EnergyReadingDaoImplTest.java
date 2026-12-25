@@ -14,7 +14,7 @@ import java.util.List;
 class EnergyReadingDaoImplTest {
 
     private final FakeDb db = new FakeDb();
-    private final EnergyReadingDaoImpl dao = new EnergyReadingDaoImpl(db.jdbc());
+    private final EnergyReadingDaoImpl dao = new EnergyReadingDaoImpl(db.connections());
 
     @Test
     void insertRunsInsertStatement() throws SQLException {

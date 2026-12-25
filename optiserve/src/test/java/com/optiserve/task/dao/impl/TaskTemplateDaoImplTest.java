@@ -14,7 +14,7 @@ import java.util.List;
 class TaskTemplateDaoImplTest {
 
     private final FakeDb db = new FakeDb();
-    private final TaskTemplateDaoImpl dao = new TaskTemplateDaoImpl(db.jdbc());
+    private final TaskTemplateDaoImpl dao = new TaskTemplateDaoImpl(db.connections());
 
     @Test
     void insertRunsInsertStatement() throws SQLException {

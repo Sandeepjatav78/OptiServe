@@ -13,7 +13,7 @@ import java.util.List;
 class VendorOrderDaoImplTest {
 
     private final FakeDb db = new FakeDb();
-    private final VendorOrderDaoImpl dao = new VendorOrderDaoImpl(db.jdbc());
+    private final VendorOrderDaoImpl dao = new VendorOrderDaoImpl(db.connections());
 
     @Test
     void insertRunsInsertStatement() throws SQLException {

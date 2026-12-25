@@ -13,7 +13,7 @@ import java.util.List;
 class ServiceRequestDaoImplTest {
 
     private final FakeDb db = new FakeDb();
-    private final ServiceRequestDaoImpl dao = new ServiceRequestDaoImpl(db.jdbc());
+    private final ServiceRequestDaoImpl dao = new ServiceRequestDaoImpl(db.connections());
 
     @Test
     void insertRunsInsertStatement() throws SQLException {

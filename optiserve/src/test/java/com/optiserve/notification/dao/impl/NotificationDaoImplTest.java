@@ -13,7 +13,7 @@ import java.util.List;
 class NotificationDaoImplTest {
 
     private final FakeDb db = new FakeDb();
-    private final NotificationDaoImpl dao = new NotificationDaoImpl(db.jdbc());
+    private final NotificationDaoImpl dao = new NotificationDaoImpl(db.connections());
 
     @Test
     void insertRunsInsertStatement() throws SQLException {

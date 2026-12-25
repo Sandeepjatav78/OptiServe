@@ -8,23 +8,24 @@ import java.util.Optional;
 /** Database operations for the template_skills table. */
 public interface TemplateSkillDao {
 
-    /** Adds a row and returns it as saved. */
-    TemplateSkill insert(TemplateSkill row);
+    /** Adds a new template skill and returns it as saved in the database. */
+    TemplateSkill insert(TemplateSkill templateSkill);
 
-    /** One row by its two key columns. */
+    /** Finds one template skill by its two key values. Returns empty if there is none. */
     Optional<TemplateSkill> findById(Long templateId, Long skillId);
 
-    /** All rows. */
+    /** Returns all rows of the table. */
     List<TemplateSkill> findAll();
 
-    /** Replaces one skill_id with another. True if a row was changed. */
+    /** Replaces one skill_id with another for the same template_id. Returns true if a row was changed. */
     boolean update(Long templateId, Long oldSkillId, Long newSkillId);
 
-    /** Removes a row. True if it was removed. */
+    /** Deletes one template skill. Returns true if a row was deleted. */
     boolean deleteById(Long templateId, Long skillId);
 
-    /** Number of rows. */
+    /** Returns how many rows the table has. */
     long count();
 
+    /** Find by template. */
     List<TemplateSkill> findByTemplate(Long templateId);
 }

@@ -13,7 +13,7 @@ import java.util.List;
 class UserFloorDaoImplTest {
 
     private final FakeDb db = new FakeDb();
-    private final UserFloorDaoImpl dao = new UserFloorDaoImpl(db.jdbc());
+    private final UserFloorDaoImpl dao = new UserFloorDaoImpl(db.connections());
 
     @Test
     void insertRunsInsertStatement() throws SQLException {

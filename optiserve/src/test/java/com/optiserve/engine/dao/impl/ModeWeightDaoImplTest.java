@@ -14,7 +14,7 @@ import java.util.List;
 class ModeWeightDaoImplTest {
 
     private final FakeDb db = new FakeDb();
-    private final ModeWeightDaoImpl dao = new ModeWeightDaoImpl(db.jdbc());
+    private final ModeWeightDaoImpl dao = new ModeWeightDaoImpl(db.connections());
 
     @Test
     void insertRunsInsertStatement() throws SQLException {

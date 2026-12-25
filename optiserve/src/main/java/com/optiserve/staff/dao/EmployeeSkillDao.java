@@ -8,25 +8,27 @@ import java.util.Optional;
 /** Database operations for the employee_skills table. */
 public interface EmployeeSkillDao {
 
-    /** Adds a row and returns it as saved. */
-    EmployeeSkill insert(EmployeeSkill row);
+    /** Adds a new employee skill and returns it as saved in the database. */
+    EmployeeSkill insert(EmployeeSkill employeeSkill);
 
-    /** One row by its two key columns. */
+    /** Finds one employee skill by its two key values. Returns empty if there is none. */
     Optional<EmployeeSkill> findById(Long employeeId, Long skillId);
 
-    /** All rows. */
+    /** Returns all rows of the table. */
     List<EmployeeSkill> findAll();
 
-    /** Changes a row. True if it was changed. */
-    boolean update(EmployeeSkill row);
+    /** Changes an existing employee skill. Returns true if a row was changed. */
+    boolean update(EmployeeSkill employeeSkill);
 
-    /** Removes a row. True if it was removed. */
+    /** Deletes one employee skill. Returns true if a row was deleted. */
     boolean deleteById(Long employeeId, Long skillId);
 
-    /** Number of rows. */
+    /** Returns how many rows the table has. */
     long count();
 
+    /** Find by employee. */
     List<EmployeeSkill> findByEmployee(Long employeeId);
 
+    /** Find by skill. */
     List<EmployeeSkill> findBySkill(Long skillId);
 }

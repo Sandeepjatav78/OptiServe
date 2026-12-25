@@ -13,7 +13,7 @@ import java.util.List;
 class AssignmentDaoImplTest {
 
     private final FakeDb db = new FakeDb();
-    private final AssignmentDaoImpl dao = new AssignmentDaoImpl(db.jdbc());
+    private final AssignmentDaoImpl dao = new AssignmentDaoImpl(db.connections());
 
     @Test
     void insertRunsInsertStatement() throws SQLException {

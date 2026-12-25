@@ -13,7 +13,7 @@ import java.util.List;
 class BookingDaoImplTest {
 
     private final FakeDb db = new FakeDb();
-    private final BookingDaoImpl dao = new BookingDaoImpl(db.jdbc());
+    private final BookingDaoImpl dao = new BookingDaoImpl(db.connections());
 
     @Test
     void insertRunsInsertStatement() throws SQLException {

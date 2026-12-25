@@ -13,7 +13,7 @@ import java.util.List;
 class EscalationDaoImplTest {
 
     private final FakeDb db = new FakeDb();
-    private final EscalationDaoImpl dao = new EscalationDaoImpl(db.jdbc());
+    private final EscalationDaoImpl dao = new EscalationDaoImpl(db.connections());
 
     @Test
     void insertRunsInsertStatement() throws SQLException {

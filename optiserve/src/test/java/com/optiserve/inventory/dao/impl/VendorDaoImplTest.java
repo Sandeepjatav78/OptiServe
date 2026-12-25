@@ -14,7 +14,7 @@ import java.util.List;
 class VendorDaoImplTest {
 
     private final FakeDb db = new FakeDb();
-    private final VendorDaoImpl dao = new VendorDaoImpl(db.jdbc());
+    private final VendorDaoImpl dao = new VendorDaoImpl(db.connections());
 
     @Test
     void insertRunsInsertStatement() throws SQLException {

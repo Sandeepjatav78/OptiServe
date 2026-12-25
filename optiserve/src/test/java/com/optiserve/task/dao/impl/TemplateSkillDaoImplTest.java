@@ -13,7 +13,7 @@ import java.util.List;
 class TemplateSkillDaoImplTest {
 
     private final FakeDb db = new FakeDb();
-    private final TemplateSkillDaoImpl dao = new TemplateSkillDaoImpl(db.jdbc());
+    private final TemplateSkillDaoImpl dao = new TemplateSkillDaoImpl(db.connections());
 
     @Test
     void insertRunsInsertStatement() throws SQLException {

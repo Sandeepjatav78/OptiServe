@@ -2,67 +2,169 @@ package com.optiserve.auth.dao.impl;
 
 import com.optiserve.auth.dao.UserFloorDao;
 import com.optiserve.auth.entity.UserFloor;
-import com.optiserve.common.db.JdbcHelper;
+import com.optiserve.common.db.ConnectionProvider;
+import com.optiserve.common.db.JdbcUtil;
+import com.optiserve.common.exception.DataAccessException;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/** JDBC code for the user_floors table. */
+/** Reads and writes the user_floors table with plain JDBC. */
 public class UserFloorDaoImpl implements UserFloorDao {
+    private final ConnectionProvider connections;
 
-    private static final String SELECT = "SELECT * FROM user_floors";
-
-    private final JdbcHelper jdbc;
-
-    public UserFloorDaoImpl(JdbcHelper jdbc) {
-        this.jdbc = jdbc;
+    public UserFloorDaoImpl(ConnectionProvider connections) {
+        this.connections = connections;
     }
 
-    public UserFloor insert(UserFloor row) {
+    public UserFloor insert(UserFloor userFloor) {
         String sql = "INSERT INTO user_floors (user_id, floor_no) "
                 + "VALUES (?, ?) "
                 + "RETURNING *";
-        return jdbc.insert(sql, this::mapRow, row.getUserId(), row.getFloorNo());
+
+        try (Connection con = connections.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setObject(1, userFloor.getUserId());
+            ps.setObject(2, userFloor.getFloorNo());
+
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return mapRow(rs);
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
     }
 
     public Optional<UserFloor> findById(Long userId, Short floorNo) {
-        return jdbc.queryOne(SELECT + " WHERE user_id = ? AND floor_no = ?", this::mapRow, userId, floorNo);
+        String sql = "SELECT * FROM user_floors "
+                + "WHERE user_id = ? AND floor_no = ?";
+
+        try (Connection con = connections.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setObject(1, userId);
+            ps.setObject(2, floorNo);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(mapRow(rs));
+                }
+                return Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
     }
 
     public List<UserFloor> findAll() {
-        return jdbc.queryList(SELECT + " ORDER BY user_id, floor_no", this::mapRow);
+        String sql = "SELECT * FROM user_floors "
+                + "ORDER BY user_id, floor_no";
+
+        try (Connection con = connections.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            try (ResultSet rs = ps.executeQuery()) {
+                List<UserFloor> list = new ArrayList<>();
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+                return list;
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
     }
 
     public boolean update(Long userId, Short oldFloorNo, Short newFloorNo) {
-        String sql = "UPDATE user_floors SET floor_no = ? WHERE user_id = ? AND floor_no = ?";
-        return jdbc.update(sql, newFloorNo, userId, oldFloorNo) > 0;
+        String sql = "UPDATE user_floors "
+                + "SET floor_no = ? "
+                + "WHERE user_id = ? AND floor_no = ?";
+
+        try (Connection con = connections.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setObject(1, newFloorNo);
+            ps.setObject(2, userId);
+            ps.setObject(3, oldFloorNo);
+
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
     }
 
     public boolean deleteById(Long userId, Short floorNo) {
-        return jdbc.update("DELETE FROM user_floors WHERE user_id = ? AND floor_no = ?", userId, floorNo) > 0;
+        String sql = "DELETE FROM user_floors "
+                + "WHERE user_id = ? AND floor_no = ?";
+
+        try (Connection con = connections.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setObject(1, userId);
+            ps.setObject(2, floorNo);
+
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
     }
 
     public long count() {
-        return jdbc.queryLong("SELECT COUNT(*) FROM user_floors");
+        String sql = "SELECT COUNT(*) FROM user_floors";
+
+        try (Connection con = connections.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getLong(1);
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
     }
 
     public List<UserFloor> findByUser(Long userId) {
-        return jdbc.queryList(SELECT + " WHERE user_id = ? ORDER BY user_id, floor_no", this::mapRow, userId);
+        String sql = "SELECT * FROM user_floors "
+                + "WHERE user_id = ? "
+                + "ORDER BY user_id, floor_no";
+
+        try (Connection con = connections.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setObject(1, userId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                List<UserFloor> list = new ArrayList<>();
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+                return list;
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
     }
 
     public int deleteAllForUser(Long userId) {
         String sql = "DELETE FROM user_floors "
                 + "WHERE user_id = ?";
-        return jdbc.update(sql, userId);
+
+        try (Connection con = connections.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setObject(1, userId);
+
+            return ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
     }
 
-    /** Turns the current database row into an object. */
+    /** Builds one user floor from the current row of the result. */
     private UserFloor mapRow(ResultSet rs) throws SQLException {
-        UserFloor row = new UserFloor();
-        row.setUserId(rs.getObject("user_id", Long.class));
-        row.setFloorNo(JdbcHelper.getShort(rs, "floor_no"));
-        return row;
+        UserFloor userFloor = new UserFloor();
+        userFloor.setUserId(rs.getObject("user_id", Long.class));
+        userFloor.setFloorNo(JdbcUtil.getShort(rs, "floor_no"));
+        return userFloor;
     }
 }
