@@ -1,14 +1,16 @@
 package com.optiserve.console.menu;
 
+import com.optiserve.auth.bo.Session;
+import com.optiserve.auth.entity.Role;
 import com.optiserve.common.util.ConsoleInput;
 import com.optiserve.common.util.TablePrinter;
 import com.optiserve.common.util.Validation;
+import com.optiserve.inventory.bo.InventoryRequestBO;
 import com.optiserve.inventory.dao.FloorStockDao;
 import com.optiserve.inventory.dao.InternalRequestDao;
 import com.optiserve.inventory.dao.ItemDao;
 import com.optiserve.inventory.dao.VendorDao;
 import com.optiserve.inventory.dao.VendorOrderDao;
-import com.optiserve.inventory.entity.Decision;
 import com.optiserve.inventory.entity.FloorStock;
 import com.optiserve.inventory.entity.InternalRequest;
 import com.optiserve.inventory.entity.Item;
@@ -16,6 +18,7 @@ import com.optiserve.inventory.entity.OrderType;
 import com.optiserve.inventory.entity.Sector;
 import com.optiserve.inventory.entity.Unit;
 import com.optiserve.inventory.entity.Vendor;
+import com.optiserve.task.entity.Task;
 import com.optiserve.inventory.entity.VendorOrder;
 
 import java.util.List;
@@ -28,23 +31,16 @@ public class InventoryMenu {
     private final FloorStockDao floorStockDao;
     private final InternalRequestDao internalRequestDao;
     private final VendorOrderDao vendorOrderDao;
+    private final InventoryRequestBO inventoryRequestBO;
 
-    public InventoryMenu(VendorDao vendorDao, ItemDao itemDao, FloorStockDao floorStockDao, InternalRequestDao internalRequestDao, VendorOrderDao vendorOrderDao) {
+    public InventoryMenu(VendorDao vendorDao, ItemDao itemDao, FloorStockDao floorStockDao, InternalRequestDao internalRequestDao, VendorOrderDao vendorOrderDao,
+                         InventoryRequestBO inventoryRequestBO) {
         this.vendorDao = vendorDao;
         this.itemDao = itemDao;
         this.floorStockDao = floorStockDao;
         this.internalRequestDao = internalRequestDao;
         this.vendorOrderDao = vendorOrderDao;
-    }
-
-    public void show() {
-        new Menu("Inventory")
-                .add("Vendors", this::vendorMenu)
-                .add("Items", this::itemMenu)
-                .add("Floor Stock", this::floorStockMenu)
-                .add("Internal Requests", this::internalRequestMenu)
-                .add("Vendor Orders", this::vendorOrderMenu)
-                .show();
+        this.inventoryRequestBO = inventoryRequestBO;
     }
 
     public void vendorMenu() {
@@ -145,44 +141,46 @@ public class InventoryMenu {
                 r -> new Object[] {r.getItemId(), r.getFloorNo(), r.getQty()});
     }
 
-    public void internalRequestMenu() {
-        CrudMenu.create("Internal Requests", internalRequestDao, this::printInternalRequests,
-                        () -> ConsoleInput.readLong("request id", true, null),
-                        InternalRequest::new, this::readInternalRequest)
-                .add("Pending requests", () -> printInternalRequests(internalRequestDao.findPending()))
+    /** A Floor Supervisor sends requests. The Inventory Manager decides on them. */
+    public void internalRequestMenu(Session session) {
+        Menu menu = new Menu("Inventory Requests");
+        if (session.role() == Role.FLOOR_SUPERVISOR) {
+            menu.add("New request for a floor", () -> newRequest(session));
+        }
+        if (session.role() == Role.INVENTORY_MANAGER) {
+            menu.add("Accept a request", () -> acceptRequest(session));
+            menu.add("Reject a request", () -> rejectRequest(session));
+        }
+        menu.add("Pending requests", () -> printInternalRequests(internalRequestDao.findPending()))
+                .add("List all", () -> printInternalRequests(internalRequestDao.findAll()))
                 .add("Find by floor", () -> printInternalRequests(internalRequestDao.findByFloor(ConsoleInput.readShort("floor no", true, null))))
-                .add("Accept request", () -> MenuSupport.showChanged(internalRequestDao.accept(
-                        ConsoleInput.readLong("request id", true, null),
-                        ConsoleInput.readInt("qty approved", true, null),
-                        ConsoleInput.readLong("decided by", false, null))))
-                .add("Reject request", () -> MenuSupport.showChanged(internalRequestDao.reject(ConsoleInput.readLong("request id", true, null), ConsoleInput.readLong("decided by", false, null))))
-                .add("Link delivery task", () -> MenuSupport.showChanged(internalRequestDao.linkDeliveryTask(ConsoleInput.readLong("request id", true, null), ConsoleInput.readLong("task id", true, null))))
                 .show();
     }
 
-    private InternalRequest readInternalRequest(InternalRequest row) {
-        row.setItemId(ConsoleInput.readLong("item id", true, row.getItemId()));
-        row.setQtyRequested(ConsoleInput.readInt("qty requested", true, row.getQtyRequested(), Validation::quantity));
-        row.setFloorNo(ConsoleInput.readShort("floor no", true, row.getFloorNo()));
-        row.setReason(ConsoleInput.readString("reason", false, row.getReason()));
-        row.setInspectionId(ConsoleInput.readLong("inspection id", false, row.getInspectionId()));
-        row.setRequestedBy(ConsoleInput.readLong("requested by", false, row.getRequestedBy()));
-        if (row.getRequestId() != null) {
-            row.setDecision(ConsoleInput.readEnum("decision", false, row.getDecision(), Decision.class));
-        }
-        if (row.getRequestId() != null) {
-            row.setQtyApproved(ConsoleInput.readInt("qty approved", false, row.getQtyApproved()));
-        }
-        if (row.getRequestId() != null) {
-            row.setDecidedBy(ConsoleInput.readLong("decided by", false, row.getDecidedBy()));
-        }
-        if (row.getRequestId() != null) {
-            row.setDecidedAt(ConsoleInput.readTimestamp("decided at", false, row.getDecidedAt()));
-        }
-        if (row.getRequestId() != null) {
-            row.setDeliveryTaskId(ConsoleInput.readLong("delivery task id", false, row.getDeliveryTaskId()));
-        }
-        return row;
+    private void newRequest(Session session) {
+        Long itemId = ConsoleInput.readLong("item id", true, null);
+        Integer qty = ConsoleInput.readInt("qty requested", true, null, Validation::quantity);
+        Short floorNo = ConsoleInput.readShort("floor no", true, null);
+        String reason = ConsoleInput.readString("reason", false, null);
+
+        InternalRequest request = inventoryRequestBO.request(itemId, qty, floorNo, reason, session.userId());
+
+        System.out.println("Request " + request.getRequestCode() + " saved. The Inventory Manager can accept it now.");
+    }
+
+    private void acceptRequest(Session session) {
+        Long requestId = ConsoleInput.readLong("request id", true, null);
+        Integer qtyApproved = ConsoleInput.readInt("qty approved", true, null, Validation::quantity);
+
+        Task delivery = inventoryRequestBO.accept(requestId, qtyApproved, session.userId());
+
+        System.out.println("Accepted. The stock is moved to the floor. Delivery task " + delivery.getTaskCode() + " created"
+                + (delivery.getAssignedEmployeeId() == null ? ", but no employee is free yet (Pending)." : " for employee id " + delivery.getAssignedEmployeeId() + "."));
+    }
+
+    private void rejectRequest(Session session) {
+        inventoryRequestBO.reject(ConsoleInput.readLong("request id", true, null), session.userId());
+        System.out.println("Request rejected.");
     }
 
     private void printInternalRequests(List<InternalRequest> rows) {

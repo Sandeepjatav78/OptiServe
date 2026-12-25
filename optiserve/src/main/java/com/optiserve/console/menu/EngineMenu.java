@@ -65,22 +65,12 @@ public class EngineMenu {
                 r -> new Object[] {r.getMode(), r.getSkillPct(), r.getFloorProximityPct(), r.getPendingWorkloadPct(), r.getShiftBufferPct(), r.getRoomPriorityPct()});
     }
 
+    /** The engine has one settings row, so this menu only shows it and changes the active mode. */
     public void engineSettingMenu() {
-        CrudMenu.create("Engine Settings", engineSettingDao, this::printEngineSettings,
-                        () -> ConsoleInput.readShort("settings id", true, null),
-                        EngineSetting::new, this::readEngineSetting)
+        new Menu("Engine Settings")
                 .add("Show active settings", () -> MenuSupport.showOne(engineSettingDao.getSettings(), this::printEngineSettings))
                 .add("Change active mode", () -> MenuSupport.showChanged(engineSettingDao.changeMode(ConsoleInput.readEnum("mode", true, null, EngineMode.class), ConsoleInput.readLong("updated by", false, null))))
                 .show();
-    }
-
-    private EngineSetting readEngineSetting(EngineSetting row) {
-        if (row.getSettingsId() == null) {
-            row.setSettingsId(ConsoleInput.readShort("settings id", true, row.getSettingsId()));
-        }
-        row.setActiveMode(ConsoleInput.readEnum("active mode", true, row.getActiveMode(), EngineMode.class));
-        row.setUpdatedBy(ConsoleInput.readLong("updated by", false, row.getUpdatedBy()));
-        return row;
     }
 
     private void printEngineSettings(List<EngineSetting> rows) {

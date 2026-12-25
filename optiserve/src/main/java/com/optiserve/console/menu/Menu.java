@@ -1,5 +1,6 @@
 package com.optiserve.console.menu;
 
+import com.optiserve.common.exception.BusinessRuleException;
 import com.optiserve.common.exception.DataAccessException;
 import com.optiserve.common.util.ConsoleInput;
 
@@ -54,6 +55,8 @@ public class Menu {
     private void run(Runnable action) {
         try {
             action.run();
+        } catch (BusinessRuleException e) {
+            System.out.println("Not allowed: " + e.getMessage());
         } catch (DataAccessException e) {
             System.out.println("Error: " + e.getMessage());
         } catch (IllegalStateException e) {

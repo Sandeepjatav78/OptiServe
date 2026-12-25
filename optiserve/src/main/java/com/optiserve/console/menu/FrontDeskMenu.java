@@ -1,9 +1,13 @@
 package com.optiserve.console.menu;
 
+import com.optiserve.auth.bo.Session;
 import com.optiserve.common.enums.Priority;
 import com.optiserve.common.util.ConsoleInput;
 import com.optiserve.common.util.TablePrinter;
 import com.optiserve.common.util.Validation;
+import com.optiserve.frontdesk.bo.BookingBO;
+import com.optiserve.frontdesk.bo.InspectionBO;
+import com.optiserve.frontdesk.bo.ServiceRequestBO;
 import com.optiserve.frontdesk.dao.BookingDao;
 import com.optiserve.frontdesk.dao.GuestDao;
 import com.optiserve.frontdesk.dao.InspectionDao;
@@ -15,8 +19,8 @@ import com.optiserve.frontdesk.entity.Inspection;
 import com.optiserve.frontdesk.entity.ProofType;
 import com.optiserve.frontdesk.entity.Room;
 import com.optiserve.frontdesk.entity.RoomStatus;
-import com.optiserve.frontdesk.entity.RoomType;
 import com.optiserve.frontdesk.entity.ServiceRequest;
+import com.optiserve.task.entity.Task;
 
 import java.util.List;
 
@@ -28,43 +32,38 @@ public class FrontDeskMenu {
     private final BookingDao bookingDao;
     private final ServiceRequestDao serviceRequestDao;
     private final InspectionDao inspectionDao;
+    private final BookingBO bookingBO;
+    private final ServiceRequestBO serviceRequestBO;
+    private final InspectionBO inspectionBO;
 
-    public FrontDeskMenu(RoomDao roomDao, GuestDao guestDao, BookingDao bookingDao, ServiceRequestDao serviceRequestDao, InspectionDao inspectionDao) {
+    public FrontDeskMenu(RoomDao roomDao, GuestDao guestDao, BookingDao bookingDao, ServiceRequestDao serviceRequestDao,
+                         InspectionDao inspectionDao, BookingBO bookingBO, ServiceRequestBO serviceRequestBO, InspectionBO inspectionBO) {
         this.roomDao = roomDao;
         this.guestDao = guestDao;
         this.bookingDao = bookingDao;
         this.serviceRequestDao = serviceRequestDao;
         this.inspectionDao = inspectionDao;
+        this.bookingBO = bookingBO;
+        this.serviceRequestBO = serviceRequestBO;
+        this.inspectionBO = inspectionBO;
     }
 
-    public void show() {
-        new Menu("Front Desk")
-                .add("Rooms", this::roomMenu)
-                .add("Guests", this::guestMenu)
-                .add("Bookings", this::bookingMenu)
-                .add("Service Requests", this::serviceRequestMenu)
-                .add("Inspections", this::inspectionMenu)
-                .show();
-    }
-
+    /** Room status is only shown here. It changes through check-in, check-out, cleaning and inspection. */
     public void roomMenu() {
-        CrudMenu.create("Rooms", roomDao, this::printRooms,
-                        () -> ConsoleInput.readInt("room no", true, null),
-                        Room::new, this::readRoom)
+        new Menu("Rooms")
+                .add("List all", () -> printRooms(roomDao.findAll()))
+                .add("Find by room no", () -> MenuSupport.showOne(roomDao.findById(ConsoleInput.readInt("room no", true, null)), this::printRooms))
                 .add("Find by floor", () -> printRooms(roomDao.findByFloor(ConsoleInput.readShort("floor no", true, null))))
                 .add("Find by status", () -> printRooms(roomDao.findByStatus(ConsoleInput.readEnum("status", true, null, RoomStatus.class))))
-                .add("Update status", () -> MenuSupport.showChanged(roomDao.updateStatus(ConsoleInput.readInt("room no", true, null), ConsoleInput.readEnum("status", true, null, RoomStatus.class))))
                 .show();
     }
 
-    private Room readRoom(Room row) {
-        if (row.getRoomNo() == null) {
-            row.setRoomNo(ConsoleInput.readInt("room no", true, row.getRoomNo()));
+    /** One line about the task that a business action created. */
+    private String describeNewTask(Task task) {
+        if (task.getAssignedEmployeeId() == null) {
+            return "Task " + task.getTaskCode() + " created. No employee is free yet, so it is Pending.";
         }
-        row.setFloorNo(ConsoleInput.readShort("floor no", true, row.getFloorNo()));
-        row.setRoomType(ConsoleInput.readEnum("room type", true, row.getRoomType(), RoomType.class));
-        row.setStatus(ConsoleInput.readEnum("status", false, row.getStatus(), RoomStatus.class));
-        return row;
+        return "Task " + task.getTaskCode() + " created and assigned to employee id " + task.getAssignedEmployeeId() + ".";
     }
 
     private void printRooms(List<Room> rows) {
@@ -97,45 +96,42 @@ public class FrontDeskMenu {
                 r -> new Object[] {r.getGuestId(), r.getFullName(), r.getMobile(), r.getProofType(), r.getIdNumber()});
     }
 
-    public void bookingMenu() {
-        CrudMenu.create("Bookings", bookingDao, this::printBookings,
-                        () -> ConsoleInput.readLong("booking id", true, null),
-                        Booking::new, this::readBooking)
-                .add("Find by booking code", () -> MenuSupport.showOne(bookingDao.findByBookingCode(ConsoleInput.readString("booking code", true, null)), this::printBookings))
+    public void bookingMenu(Session session) {
+        new Menu("Check-In / Check-Out")
+                .add("Check in a guest", () -> checkIn(session))
+                .add("Check out a guest", () -> checkOut(session))
                 .add("Open bookings", () -> printBookings(bookingDao.findOpen()))
+                .add("List all bookings", () -> printBookings(bookingDao.findAll()))
+                .add("Find by booking code", () -> MenuSupport.showOne(bookingDao.findByBookingCode(ConsoleInput.readString("booking code", true, null)), this::printBookings))
                 .add("Open booking of a room", () -> MenuSupport.showOne(bookingDao.findOpenByRoom(ConsoleInput.readInt("room no", true, null)), this::printBookings))
-                .add("Check out", () -> MenuSupport.showChanged(bookingDao.checkOut(
-                        ConsoleInput.readLong("booking id", true, null),
-                        ConsoleInput.readDate("checkout date", true, null),
-                        ConsoleInput.readBoolean("room vacated", true, null),
-                        ConsoleInput.readBoolean("payment completed", true, null),
-                        ConsoleInput.readBoolean("keys returned", true, null),
-                        ConsoleInput.readLong("checked out by", false, null))))
                 .show();
     }
 
-    private Booking readBooking(Booking row) {
-        row.setGuestId(ConsoleInput.readLong("guest id", true, row.getGuestId()));
-        row.setRoomNo(ConsoleInput.readInt("room no", true, row.getRoomNo()));
-        row.setCheckInDate(ConsoleInput.readDate("check in date", true, row.getCheckInDate()));
-        row.setNights(ConsoleInput.readShort("nights", true, row.getNights()));
-        if (row.getBookingId() != null) {
-            row.setCheckoutDate(ConsoleInput.readDate("checkout date", false, row.getCheckoutDate()));
+    private void checkIn(Session session) {
+        Long guestId = ConsoleInput.readLong("guest id", true, null);
+        Integer roomNo = ConsoleInput.readInt("room no", true, null);
+        Short nights = ConsoleInput.readShort("nights", true, null);
+
+        Booking booking = bookingBO.checkIn(guestId, roomNo, nights, session.userId());
+
+        System.out.println("Checked in. Booking " + booking.getBookingCode() + ", room " + booking.getRoomNo() + " is now OCCUPIED.");
+    }
+
+    private void checkOut(Session session) {
+        String bookingCode = ConsoleInput.readString("booking code", true, null);
+        Booking booking = bookingDao.findByBookingCode(bookingCode).orElse(null);
+        if (booking == null) {
+            MenuSupport.notFound();
+            return;
         }
-        if (row.getBookingId() != null) {
-            row.setRoomVacated(ConsoleInput.readBoolean("room vacated", false, row.getRoomVacated()));
-        }
-        if (row.getBookingId() != null) {
-            row.setPaymentCompleted(ConsoleInput.readBoolean("payment completed", false, row.getPaymentCompleted()));
-        }
-        if (row.getBookingId() != null) {
-            row.setKeysReturned(ConsoleInput.readBoolean("keys returned", false, row.getKeysReturned()));
-        }
-        row.setCheckedInBy(ConsoleInput.readLong("checked in by", false, row.getCheckedInBy()));
-        if (row.getBookingId() != null) {
-            row.setCheckedOutBy(ConsoleInput.readLong("checked out by", false, row.getCheckedOutBy()));
-        }
-        return row;
+        boolean roomVacated = ConsoleInput.readBoolean("room vacated", true, null);
+        boolean paymentCompleted = ConsoleInput.readBoolean("payment completed", true, null);
+        boolean keysReturned = ConsoleInput.readBoolean("keys returned", true, null);
+
+        Task cleaning = bookingBO.checkOut(booking.getBookingId(), roomVacated, paymentCompleted, keysReturned, session.userId());
+
+        System.out.println("Checked out. Room " + booking.getRoomNo() + " is now CLEANING.");
+        System.out.println(describeNewTask(cleaning));
     }
 
     private void printBookings(List<Booking> rows) {
@@ -145,23 +141,24 @@ public class FrontDeskMenu {
                 r -> new Object[] {r.getBookingId(), r.getBookingCode(), r.getGuestId(), r.getRoomNo(), r.getCheckInDate(), r.getNights(), r.getCheckoutDate(), r.getRoomVacated(), r.getPaymentCompleted(), r.getKeysReturned(), r.getCheckedInBy(), r.getCheckedOutBy()});
     }
 
-    public void serviceRequestMenu() {
-        CrudMenu.create("Service Requests", serviceRequestDao, this::printServiceRequests,
-                        () -> ConsoleInput.readLong("request id", true, null),
-                        ServiceRequest::new, this::readServiceRequest)
+    public void serviceRequestMenu(Session session) {
+        new Menu("Service Requests")
+                .add("New service request", () -> newServiceRequest(session))
+                .add("List all", () -> printServiceRequests(serviceRequestDao.findAll()))
+                .add("Find by request id", () -> MenuSupport.showOne(serviceRequestDao.findById(ConsoleInput.readLong("request id", true, null)), this::printServiceRequests))
                 .add("Find by booking", () -> printServiceRequests(serviceRequestDao.findByBooking(ConsoleInput.readLong("booking id", true, null))))
-                .add("Link task", () -> MenuSupport.showChanged(serviceRequestDao.linkTask(ConsoleInput.readLong("request id", true, null), ConsoleInput.readLong("task id", true, null))))
                 .show();
     }
 
-    private ServiceRequest readServiceRequest(ServiceRequest row) {
-        row.setBookingId(ConsoleInput.readLong("booking id", true, row.getBookingId()));
-        row.setTemplateId(ConsoleInput.readLong("template id", true, row.getTemplateId()));
-        row.setPriority(ConsoleInput.readEnum("priority", true, row.getPriority(), Priority.class));
-        row.setDescription(ConsoleInput.readString("description", false, row.getDescription()));
-        row.setTaskId(ConsoleInput.readLong("task id", false, row.getTaskId()));
-        row.setCreatedBy(ConsoleInput.readLong("created by", false, row.getCreatedBy()));
-        return row;
+    private void newServiceRequest(Session session) {
+        Long bookingId = ConsoleInput.readLong("booking id", true, null);
+        Long templateId = ConsoleInput.readLong("request type (task template id)", true, null);
+        Priority priority = ConsoleInput.readEnum("priority (empty = default of the type)", false, null, Priority.class);
+        String description = ConsoleInput.readString("description", true, null, Validation::description);
+
+        ServiceRequest request = serviceRequestBO.create(bookingId, templateId, priority, description, session.userId());
+
+        System.out.println("Request " + request.getRequestCode() + " saved and linked to task id " + request.getTaskId() + ".");
     }
 
     private void printServiceRequests(List<ServiceRequest> rows) {
@@ -171,12 +168,20 @@ public class FrontDeskMenu {
                 r -> new Object[] {r.getRequestId(), r.getRequestCode(), r.getBookingId(), r.getTemplateId(), r.getPriority(), r.getDescription(), r.getTaskId(), r.getCreatedBy(), r.getCreatedAt()});
     }
 
-    public void inspectionMenu() {
-        CrudMenu.create("Inspections", inspectionDao, this::printInspections,
-                        () -> ConsoleInput.readLong("inspection id", true, null),
-                        Inspection::new, this::readInspection)
+    public void inspectionMenu(Session session) {
+        new Menu("Room Inspection")
+                .add("Rooms waiting for inspection", () -> printRooms(roomDao.findByStatus(RoomStatus.INSPECTION_PENDING)))
+                .add("Inspect a room", () -> inspectRoom(session))
+                .add("List all inspections", () -> printInspections(inspectionDao.findAll()))
                 .add("Find by room", () -> printInspections(inspectionDao.findByRoom(ConsoleInput.readInt("room no", true, null))))
                 .show();
+    }
+
+    private void inspectRoom(Session session) {
+        Inspection saved = inspectionBO.record(readInspection(new Inspection()), session.userId());
+
+        Room room = roomDao.findById(saved.getRoomNo()).orElseThrow();
+        System.out.println("Inspection " + saved.getInspectionCode() + " saved. Room " + room.getRoomNo() + " is now " + room.getStatus() + ".");
     }
 
     private Inspection readInspection(Inspection row) {
@@ -187,7 +192,6 @@ public class FrontDeskMenu {
         row.setMinibarRefill(ConsoleInput.readBoolean("minibar refill", false, row.getMinibarRefill()));
         row.setMaintenanceIssue(ConsoleInput.readBoolean("maintenance issue", false, row.getMaintenanceIssue()));
         row.setRemarks(ConsoleInput.readString("remarks", false, row.getRemarks()));
-        row.setInspectedBy(ConsoleInput.readLong("inspected by", false, row.getInspectedBy()));
         return row;
     }
 

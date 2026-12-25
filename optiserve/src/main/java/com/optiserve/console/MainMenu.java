@@ -4,8 +4,8 @@ import com.optiserve.auth.bo.Session;
 import com.optiserve.auth.bo.impl.AuthBOImpl;
 import com.optiserve.auth.dao.impl.UserDaoImpl;
 import com.optiserve.auth.dao.impl.UserFloorDaoImpl;
-import com.optiserve.auth.entity.Role;
 import com.optiserve.common.db.ConnectionProvider;
+import com.optiserve.common.db.DbTransaction;
 import com.optiserve.console.menu.AuthMenu;
 import com.optiserve.console.menu.ControlRoomMenu;
 import com.optiserve.console.menu.EngineMenu;
@@ -16,17 +16,24 @@ import com.optiserve.console.menu.Menu;
 import com.optiserve.console.menu.NotificationMenu;
 import com.optiserve.console.menu.StaffMenu;
 import com.optiserve.console.menu.TaskMenu;
+import com.optiserve.controlroom.bo.impl.EnergyBOImpl;
+import com.optiserve.controlroom.bo.impl.MaintenanceBOImpl;
 import com.optiserve.controlroom.dao.impl.EnergyReadingDaoImpl;
 import com.optiserve.controlroom.dao.impl.MaintenanceRequestDaoImpl;
+import com.optiserve.engine.bo.impl.AssignmentBOImpl;
 import com.optiserve.engine.dao.impl.AssignmentDaoImpl;
 import com.optiserve.engine.dao.impl.AssignmentScoreDaoImpl;
 import com.optiserve.engine.dao.impl.EngineSettingDaoImpl;
 import com.optiserve.engine.dao.impl.ModeWeightDaoImpl;
+import com.optiserve.frontdesk.bo.impl.BookingBOImpl;
+import com.optiserve.frontdesk.bo.impl.InspectionBOImpl;
+import com.optiserve.frontdesk.bo.impl.ServiceRequestBOImpl;
 import com.optiserve.frontdesk.dao.impl.BookingDaoImpl;
 import com.optiserve.frontdesk.dao.impl.GuestDaoImpl;
 import com.optiserve.frontdesk.dao.impl.InspectionDaoImpl;
 import com.optiserve.frontdesk.dao.impl.RoomDaoImpl;
 import com.optiserve.frontdesk.dao.impl.ServiceRequestDaoImpl;
+import com.optiserve.inventory.bo.impl.InventoryRequestBOImpl;
 import com.optiserve.inventory.dao.impl.FloorStockDaoImpl;
 import com.optiserve.inventory.dao.impl.InternalRequestDaoImpl;
 import com.optiserve.inventory.dao.impl.ItemDaoImpl;
@@ -38,6 +45,7 @@ import com.optiserve.staff.dao.impl.EmployeeDaoImpl;
 import com.optiserve.staff.dao.impl.EmployeeSkillDaoImpl;
 import com.optiserve.staff.dao.impl.ShiftDaoImpl;
 import com.optiserve.staff.dao.impl.SkillDaoImpl;
+import com.optiserve.task.bo.impl.TaskBOImpl;
 import com.optiserve.task.dao.impl.EscalationDaoImpl;
 import com.optiserve.task.dao.impl.TaskDaoImpl;
 import com.optiserve.task.dao.impl.TaskHistoryDaoImpl;
@@ -60,42 +68,68 @@ public class MainMenu {
     private final NotificationMenu notification;
     private final LoginMenu login;
 
-    public MainMenu(ConnectionProvider connections) {
+    public MainMenu(ConnectionProvider connectionProvider) {
+        // Every DAO uses this object for its connections, so a transaction can cover several DAO calls.
+        DbTransaction transaction = new DbTransaction(connectionProvider);
+        ConnectionProvider connections = transaction;
+
         UserDaoImpl userDao = new UserDaoImpl(connections);
         UserFloorDaoImpl userFloorDao = new UserFloorDaoImpl(connections);
+        ShiftDaoImpl shiftDao = new ShiftDaoImpl(connections);
+        SkillDaoImpl skillDao = new SkillDaoImpl(connections);
+        EmployeeDaoImpl employeeDao = new EmployeeDaoImpl(connections);
+        EmployeeSkillDaoImpl employeeSkillDao = new EmployeeSkillDaoImpl(connections);
+        AttendanceDaoImpl attendanceDao = new AttendanceDaoImpl(connections);
+        TaskTemplateDaoImpl taskTemplateDao = new TaskTemplateDaoImpl(connections);
+        TemplateSkillDaoImpl templateSkillDao = new TemplateSkillDaoImpl(connections);
+        TaskDaoImpl taskDao = new TaskDaoImpl(connections);
+        TaskHistoryDaoImpl taskHistoryDao = new TaskHistoryDaoImpl(connections);
+        EscalationDaoImpl escalationDao = new EscalationDaoImpl(connections);
+        AssignmentDaoImpl assignmentDao = new AssignmentDaoImpl(connections);
+        EngineSettingDaoImpl engineSettingDao = new EngineSettingDaoImpl(connections);
+        RoomDaoImpl roomDao = new RoomDaoImpl(connections);
+        GuestDaoImpl guestDao = new GuestDaoImpl(connections);
+        BookingDaoImpl bookingDao = new BookingDaoImpl(connections);
+        ServiceRequestDaoImpl serviceRequestDao = new ServiceRequestDaoImpl(connections);
+        InspectionDaoImpl inspectionDao = new InspectionDaoImpl(connections);
+        ItemDaoImpl itemDao = new ItemDaoImpl(connections);
+        FloorStockDaoImpl floorStockDao = new FloorStockDaoImpl(connections);
+        InternalRequestDaoImpl internalRequestDao = new InternalRequestDaoImpl(connections);
+        EnergyReadingDaoImpl energyReadingDao = new EnergyReadingDaoImpl(connections);
+        MaintenanceRequestDaoImpl maintenanceRequestDao = new MaintenanceRequestDaoImpl(connections);
+
+        // Business objects (BO): the rules that join several DAOs
+        AssignmentBOImpl assignmentBO = new AssignmentBOImpl(
+                templateSkillDao, employeeDao, employeeSkillDao, taskDao, assignmentDao, engineSettingDao);
+        TaskBOImpl taskBO = new TaskBOImpl(transaction, taskDao, taskTemplateDao, taskHistoryDao, roomDao, employeeDao, assignmentBO);
+        BookingBOImpl bookingBO = new BookingBOImpl(transaction, bookingDao, guestDao, roomDao, taskTemplateDao, taskBO);
+        ServiceRequestBOImpl serviceRequestBO = new ServiceRequestBOImpl(
+                transaction, serviceRequestDao, bookingDao, taskTemplateDao, taskBO);
+        InspectionBOImpl inspectionBO = new InspectionBOImpl(transaction, inspectionDao, roomDao);
+        InventoryRequestBOImpl inventoryRequestBO = new InventoryRequestBOImpl(
+                transaction, internalRequestDao, itemDao, floorStockDao, taskTemplateDao, taskBO);
+        MaintenanceBOImpl maintenanceBO = new MaintenanceBOImpl(
+                transaction, maintenanceRequestDao, roomDao, taskTemplateDao, taskBO);
+        EnergyBOImpl energyBO = new EnergyBOImpl(transaction, energyReadingDao, roomDao, taskTemplateDao, maintenanceBO);
+
         auth = new AuthMenu(userDao, userFloorDao);
-        staff = new StaffMenu(
-                new ShiftDaoImpl(connections),
-                new SkillDaoImpl(connections),
-                new EmployeeDaoImpl(connections),
-                new EmployeeSkillDaoImpl(connections),
-                new AttendanceDaoImpl(connections));
-        task = new TaskMenu(
-                new TaskTemplateDaoImpl(connections),
-                new TemplateSkillDaoImpl(connections),
-                new TaskDaoImpl(connections),
-                new TaskHistoryDaoImpl(connections),
-                new EscalationDaoImpl(connections));
+        staff = new StaffMenu(shiftDao, skillDao, employeeDao, employeeSkillDao, attendanceDao);
+        task = new TaskMenu(taskTemplateDao, templateSkillDao, taskDao, taskHistoryDao, escalationDao, taskBO);
         engine = new EngineMenu(
                 new ModeWeightDaoImpl(connections),
-                new EngineSettingDaoImpl(connections),
-                new AssignmentDaoImpl(connections),
+                engineSettingDao,
+                assignmentDao,
                 new AssignmentScoreDaoImpl(connections));
-        frontdesk = new FrontDeskMenu(
-                new RoomDaoImpl(connections),
-                new GuestDaoImpl(connections),
-                new BookingDaoImpl(connections),
-                new ServiceRequestDaoImpl(connections),
-                new InspectionDaoImpl(connections));
+        frontdesk = new FrontDeskMenu(roomDao, guestDao, bookingDao, serviceRequestDao, inspectionDao,
+                bookingBO, serviceRequestBO, inspectionBO);
         inventory = new InventoryMenu(
                 new VendorDaoImpl(connections),
-                new ItemDaoImpl(connections),
-                new FloorStockDaoImpl(connections),
-                new InternalRequestDaoImpl(connections),
-                new VendorOrderDaoImpl(connections));
-        controlroom = new ControlRoomMenu(
-                new EnergyReadingDaoImpl(connections),
-                new MaintenanceRequestDaoImpl(connections));
+                itemDao,
+                floorStockDao,
+                internalRequestDao,
+                new VendorOrderDaoImpl(connections),
+                inventoryRequestBO);
+        controlroom = new ControlRoomMenu(energyReadingDao, maintenanceRequestDao, energyBO, maintenanceBO);
         notification = new NotificationMenu(
                 new NotificationDaoImpl(connections));
 
@@ -113,7 +147,7 @@ public class MainMenu {
     private void showRoleMenu(Session session) {
         Menu menu = new Menu("OptiServe - " + session.fullName() + " (" + session.roleLabel() + ")")
                 .exitLabel("Logout");
-        addOptionsOf(session.role(), menu);
+        addOptionsOf(session, menu);
         menu.show();
         System.out.println("Logged out.");
     }
@@ -123,8 +157,8 @@ public class MainMenu {
      * Every role also has Notifications (the bell of the demo).
      * Analytics and the dashboards of the demo are not built yet.
      */
-    private void addOptionsOf(Role role, Menu menu) {
-        switch (role) {
+    private void addOptionsOf(Session session, Menu menu) {
+        switch (session.role()) {
             case SUPER_ADMIN -> menu
                     .add("User Management", auth::show)
                     .add("Task Templates", task::taskTemplateMenu)
@@ -140,25 +174,25 @@ public class MainMenu {
                     .add("Assignment Mode", engine::engineSettingMenu);
             case RECEPTIONIST -> menu
                     .add("Guests", frontdesk::guestMenu)
-                    .add("Check-In / Check-Out (bookings)", frontdesk::bookingMenu)
-                    .add("Service Requests", frontdesk::serviceRequestMenu)
+                    .add("Check-In / Check-Out", () -> frontdesk.bookingMenu(session))
+                    .add("Service Requests", () -> frontdesk.serviceRequestMenu(session))
                     .add("Room Status", frontdesk::roomMenu);
             case FLOOR_SUPERVISOR -> menu
-                    .add("Tasks", task::taskMenu)
+                    .add("Tasks", () -> task.taskMenu(session))
                     .add("Escalations", task::escalationMenu)
                     .add("Staff", staff::employeeMenu)
-                    .add("Room Inspection", frontdesk::inspectionMenu)
+                    .add("Room Inspection", () -> frontdesk.inspectionMenu(session))
                     .add("Floor Stock", inventory::floorStockMenu)
-                    .add("Inventory Requests", inventory::internalRequestMenu);
+                    .add("Inventory Requests", () -> inventory.internalRequestMenu(session));
             case INVENTORY_MANAGER -> menu
                     .add("Inventory Overview (items, low stock)", inventory::itemMenu)
                     .add("Floor Stock", inventory::floorStockMenu)
-                    .add("Requests from floors", inventory::internalRequestMenu)
+                    .add("Requests from floors", () -> inventory.internalRequestMenu(session))
                     .add("Vendors", inventory::vendorMenu)
                     .add("Vendor Orders", inventory::vendorOrderMenu);
             case CONTROL_ROOM -> menu
-                    .add("Energy Monitoring", controlroom::energyReadingMenu)
-                    .add("Maintenance", controlroom::maintenanceRequestMenu);
+                    .add("Energy Monitoring", () -> controlroom.energyReadingMenu(session))
+                    .add("Maintenance", () -> controlroom.maintenanceRequestMenu(session));
         }
         menu.add("Notifications", notification::notificationMenu);
     }

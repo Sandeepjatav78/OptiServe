@@ -1,8 +1,10 @@
 package com.optiserve.console.menu;
 
+import com.optiserve.auth.bo.Session;
 import com.optiserve.common.enums.Priority;
 import com.optiserve.common.util.ConsoleInput;
 import com.optiserve.common.util.TablePrinter;
+import com.optiserve.task.bo.TaskBO;
 import com.optiserve.task.dao.EscalationDao;
 import com.optiserve.task.dao.TaskDao;
 import com.optiserve.task.dao.TaskHistoryDao;
@@ -28,23 +30,15 @@ public class TaskMenu {
     private final TaskDao taskDao;
     private final TaskHistoryDao taskHistoryDao;
     private final EscalationDao escalationDao;
+    private final TaskBO taskBO;
 
-    public TaskMenu(TaskTemplateDao taskTemplateDao, TemplateSkillDao templateSkillDao, TaskDao taskDao, TaskHistoryDao taskHistoryDao, EscalationDao escalationDao) {
+    public TaskMenu(TaskTemplateDao taskTemplateDao, TemplateSkillDao templateSkillDao, TaskDao taskDao, TaskHistoryDao taskHistoryDao, EscalationDao escalationDao, TaskBO taskBO) {
         this.taskTemplateDao = taskTemplateDao;
         this.templateSkillDao = templateSkillDao;
         this.taskDao = taskDao;
         this.taskHistoryDao = taskHistoryDao;
         this.escalationDao = escalationDao;
-    }
-
-    public void show() {
-        new Menu("Task")
-                .add("Task Templates", this::taskTemplateMenu)
-                .add("Template Skills", this::templateSkillMenu)
-                .add("Tasks", this::taskMenu)
-                .add("Task History", this::taskHistoryMenu)
-                .add("Escalations", this::escalationMenu)
-                .show();
+        this.taskBO = taskBO;
     }
 
     public void taskTemplateMenu() {
@@ -113,42 +107,39 @@ public class TaskMenu {
                 r -> new Object[] {r.getTemplateId(), r.getSkillId()});
     }
 
-    public void taskMenu() {
-        CrudMenu.create("Tasks", taskDao, this::printTasks,
-                        () -> ConsoleInput.readLong("task id", true, null),
-                        Task::new, this::readTask)
-                .add("Find by task code", () -> MenuSupport.showOne(taskDao.findByTaskCode(ConsoleInput.readString("task code", true, null)), this::printTasks))
-                .add("Find by employee", () -> printTasks(taskDao.findByEmployee(ConsoleInput.readLong("employee id", true, null))))
+    public void taskMenu(Session session) {
+        new Menu("Tasks")
+                .add("New task for a room", () -> newTask(session))
+                .add("Assign employee", () -> showTask(taskBO.assign(
+                        ConsoleInput.readLong("task id", true, null),
+                        ConsoleInput.readLong("employee id", true, null),
+                        ConsoleInput.readString("reason", true, null),
+                        session.userId())))
+                .add("Start task", () -> showTask(taskBO.start(ConsoleInput.readLong("task id", true, null), session.userId())))
+                .add("Complete task", () -> showTask(taskBO.complete(
+                        ConsoleInput.readLong("task id", true, null),
+                        ConsoleInput.readString("remarks", false, null),
+                        session.userId())))
                 .add("Open tasks", () -> printTasks(taskDao.findOpen()))
                 .add("Overdue tasks", () -> printTasks(taskDao.findOverdue()))
-                .add("Assign employee", () -> MenuSupport.showChanged(taskDao.assignEmployee(ConsoleInput.readLong("task id", true, null), ConsoleInput.readLong("employee id", true, null))))
-                .add("Start task", () -> MenuSupport.showChanged(taskDao.markStarted(ConsoleInput.readLong("task id", true, null))))
-                .add("Complete task", () -> MenuSupport.showChanged(taskDao.markCompleted(ConsoleInput.readLong("task id", true, null), ConsoleInput.readString("remarks", false, null))))
-                .add("Change priority", () -> MenuSupport.showChanged(taskDao.updatePriority(ConsoleInput.readLong("task id", true, null), ConsoleInput.readEnum("priority", true, null, Priority.class))))
+                .add("List all", () -> printTasks(taskDao.findAll()))
+                .add("Find by task code", () -> MenuSupport.showOne(taskDao.findByTaskCode(ConsoleInput.readString("task code", true, null)), this::printTasks))
+                .add("Find by employee", () -> printTasks(taskDao.findByEmployee(ConsoleInput.readLong("employee id", true, null))))
+                .add("History of a task", () -> printTaskHistory(taskHistoryDao.findByTask(ConsoleInput.readLong("task id", true, null))))
                 .show();
     }
 
-    private Task readTask(Task row) {
-        row.setTemplateId(ConsoleInput.readLong("template id", true, row.getTemplateId()));
-        row.setPriority(ConsoleInput.readEnum("priority", true, row.getPriority(), Priority.class));
-        row.setSource(ConsoleInput.readEnum("source", true, row.getSource(), TaskSource.class));
-        row.setSourceRef(ConsoleInput.readString("source ref", false, row.getSourceRef()));
-        row.setRoomNo(ConsoleInput.readInt("room no", false, row.getRoomNo()));
-        row.setFloorNo(ConsoleInput.readShort("floor no", false, row.getFloorNo()));
-        row.setDescription(ConsoleInput.readString("description", false, row.getDescription()));
-        row.setAssignedEmployeeId(ConsoleInput.readLong("assigned employee id", false, row.getAssignedEmployeeId()));
-        row.setCreatedBy(ConsoleInput.readLong("created by", false, row.getCreatedBy()));
-        row.setDueAt(ConsoleInput.readTimestamp("due at", true, row.getDueAt()));
-        if (row.getTaskId() != null) {
-            row.setStartedAt(ConsoleInput.readTimestamp("started at", false, row.getStartedAt()));
-        }
-        if (row.getTaskId() != null) {
-            row.setCompletedAt(ConsoleInput.readTimestamp("completed at", false, row.getCompletedAt()));
-        }
-        if (row.getTaskId() != null) {
-            row.setCompletionRemarks(ConsoleInput.readString("completion remarks", false, row.getCompletionRemarks()));
-        }
-        return row;
+    private void newTask(Session session) {
+        Long templateId = ConsoleInput.readLong("template id", true, null);
+        Integer roomNo = ConsoleInput.readInt("room no", true, null);
+        Priority priority = ConsoleInput.readEnum("priority (empty = default of the template)", false, null, Priority.class);
+        String description = ConsoleInput.readString("description", false, null);
+
+        showTask(taskBO.createTask(templateId, TaskSource.MANUAL, null, roomNo, description, priority, session.userId()));
+    }
+
+    private void showTask(Task task) {
+        printTasks(List.of(task));
     }
 
     private void printTasks(List<Task> rows) {
