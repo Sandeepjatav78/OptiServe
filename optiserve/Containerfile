@@ -1,0 +1,15 @@
+# Image of the OptiServe console application (built with Podman).
+# Build with: podman build --pull=never -t <image> -f Containerfile .
+# The base image must already exist on the Podman machine (--pull=never: nothing is downloaded).
+FROM docker.io/library/eclipse-temurin:21-jre
+
+WORKDIR /app
+
+# The executable jar made by "mvn package" (it contains the PostgreSQL driver)
+COPY target/*.jar app.jar
+
+# DB_URL, DB_USER and DB_PASSWORD are given at run time with "podman run -e".
+# A container has no keyboard, so the menus cannot be used in it. --smoke connects to the
+# database, prints the row count of all 29 tables and ends: that proves the deployment works.
+ENTRYPOINT ["java", "-jar", "app.jar"]
+CMD ["--smoke"]

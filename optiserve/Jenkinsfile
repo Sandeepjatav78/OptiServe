@@ -1,5 +1,12 @@
-// OptiServe CI: build, test and package every push to bo_Dao.
+// OptiServe CI
+//   Part 1: Maven build with Jenkins (validate environment, build, test, package).
+//   Part 2: Podman image and deployment. These stages only run when DEPLOY_WITH_PODMAN is ticked,
+//           because they need Podman and the database credentials of the company Jenkins.
 // Jenkins job: Pipeline script from SCM, branch */bo_Dao, script path optiserve/Jenkinsfile
+//
+// On the company Jenkins (TD Infra) change two things:
+//   1. agent any            ->  agent { label 'dev_environment' }
+//   2. delete the tools { } block, because Java 21 and Maven are already installed on that agent.
 pipeline {
     agent any
 
@@ -9,50 +16,112 @@ pipeline {
     }
 
     parameters {
-        booleanParam(name: 'RUN_DB_SMOKE', defaultValue: false, description: 'Check the faculty database (Jenkins must be on the college network)')
-        string(name: 'DB_URL', defaultValue: '', description: 'JDBC URL, only for the DB smoke test')
+        booleanParam(name: 'DEPLOY_WITH_PODMAN', defaultValue: false,
+                description: 'Build the image and run the container with Podman (needs Podman and the Jenkins credentials ilp-db-url, ilp-db-user, ilp-db-password)')
+    }
+
+    environment {
+        CONTAINERS_MACHINE_PROVIDER = 'hyperv'
+        APP_NAME = 'optiserve-console'
+        IMAGE_NAME = "localhost:5000/ilp/${APP_NAME}:${BUILD_NUMBER}"
     }
 
     stages {
-        stage('Checkout') {
-            steps { checkout scm }
-        }
-        stage('Build') {
-            steps { dir('optiserve') { mvn('clean compile') } }
-        }
-        stage('Unit Test') {
-            steps { dir('optiserve') { mvn('test') } }
-        }
-        stage('Package') {
-            steps { dir('optiserve') { mvn('package -DskipTests') } }
-        }
-        stage('DB Smoke Test') {
-            when { expression { params.RUN_DB_SMOKE } }
+        stage('Validate Deployment Environment') {
             steps {
-                withCredentials([usernamePassword(credentialsId: 'optiserve-db', usernameVariable: 'DB_USER', passwordVariable: 'DB_PASSWORD')]) {
-                    dir('optiserve') {
-                        script {
-                            def command = 'java -jar target/optiserve-0.0.1-SNAPSHOT.jar --smoke'
-                            if (isUnix()) { sh command } else { bat command }
-                        }
-                    }
+                bat '''
+                    echo ===== Machine details =====
+                    hostname
+                    ipconfig | findstr IPv4
+                    echo ===== Tool versions =====
+                    java -version
+                    mvn -v
+                    podman --version || echo Podman is not installed on this machine. It is only needed for the deployment part.
+                    podman machine list || echo No Podman machine here.
+                    echo ===== Local base images (no pull allowed) =====
+                    podman images || echo No Podman images here.
+                '''
+            }
+        }
+
+        stage('Maven Build') {
+            steps {
+                dir('optiserve') {
+                    bat 'mvn -B clean compile'
                 }
+            }
+        }
+
+        stage('Maven Test') {
+            steps {
+                dir('optiserve') {
+                    bat 'mvn -B test'
+                    bat '''
+                        echo ===== Test report (console) =====
+                        type target\\surefire-reports\\*.txt
+                    '''
+                }
+            }
+            post {
+                always { junit allowEmptyResults: true, testResults: 'optiserve/target/surefire-reports/*.xml' }
+            }
+        }
+
+        stage('Maven Package') {
+            steps {
+                dir('optiserve') {
+                    bat 'mvn -B package -DskipTests'
+                }
+                archiveArtifacts artifacts: 'optiserve/target/*.jar', fingerprint: true
+            }
+        }
+
+        // ---------------- PART 2 : CONTAINERIZATION ----------------
+        stage('Podman Image Build') {
+            when { expression { params.DEPLOY_WITH_PODMAN } }
+            steps {
+                dir('optiserve') {
+                    bat 'podman build --pull=never -t %IMAGE_NAME% -f Containerfile .'
+                    bat 'podman images %IMAGE_NAME%'
+                }
+            }
+        }
+
+        stage('Podman Deployment') {
+            when { expression { params.DEPLOY_WITH_PODMAN } }
+            steps {
+                // The database settings are Jenkins "Secret text" credentials. They are never written in the code.
+                withCredentials([
+                        string(credentialsId: 'ilp-db-url', variable: 'DB_URL'),
+                        string(credentialsId: 'ilp-db-user', variable: 'DB_USER'),
+                        string(credentialsId: 'ilp-db-password', variable: 'DB_PASSWORD')]) {
+                    bat '''
+                        podman rm -f %APP_NAME% 2>nul || echo No previous container to remove
+                        podman run -d --name %APP_NAME% ^
+                            -e DB_URL=%DB_URL% ^
+                            -e DB_USER=%DB_USER% ^
+                            -e DB_PASSWORD=%DB_PASSWORD% ^
+                            %IMAGE_NAME%
+                    '''
+                }
+            }
+        }
+
+        stage('Verify Deployment') {
+            when { expression { params.DEPLOY_WITH_PODMAN } }
+            steps {
+                bat '''
+                    ping -n 11 127.0.0.1 >nul
+                    podman ps -a --filter name=%APP_NAME%
+                    echo ===== Application logs =====
+                    podman logs %APP_NAME%
+                '''
             }
         }
     }
 
     post {
-        always  { junit allowEmptyResults: true, testResults: 'optiserve/target/surefire-reports/*.xml' }
-        success { archiveArtifacts 'optiserve/target/*.jar' }
-        failure { echo 'Build failed: fix it before pushing anything else.' }
-    }
-}
-
-// Runs Maven on both Linux and Windows Jenkins machines
-def mvn(String goals) {
-    if (isUnix()) {
-        sh "mvn -B ${goals}"
-    } else {
-        bat "mvn -B ${goals}"
+        success { echo 'Pipeline complete - Maven build, test and package successful (and the Podman deployment, if it was ticked).' }
+        failure { echo 'Pipeline failed - check the stage logs above.' }
     }
 }
