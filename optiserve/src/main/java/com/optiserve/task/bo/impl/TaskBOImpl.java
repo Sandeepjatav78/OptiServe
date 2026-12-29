@@ -4,15 +4,19 @@ import com.optiserve.common.db.Transaction;
 import com.optiserve.common.enums.Priority;
 import com.optiserve.common.exception.BusinessRuleException;
 import com.optiserve.engine.bo.AssignmentBO;
+import com.optiserve.engine.bo.EngineResult;
 import com.optiserve.frontdesk.dao.RoomDao;
 import com.optiserve.frontdesk.entity.Room;
 import com.optiserve.frontdesk.entity.RoomStatus;
 import com.optiserve.staff.dao.EmployeeDao;
 import com.optiserve.staff.entity.Employee;
 import com.optiserve.task.bo.TaskBO;
+import com.optiserve.task.dao.EscalationDao;
 import com.optiserve.task.dao.TaskDao;
 import com.optiserve.task.dao.TaskHistoryDao;
 import com.optiserve.task.dao.TaskTemplateDao;
+import com.optiserve.task.entity.Escalation;
+import com.optiserve.task.entity.EscalationIssue;
 import com.optiserve.task.entity.Task;
 import com.optiserve.task.entity.TaskAction;
 import com.optiserve.task.entity.TaskHistory;
@@ -20,8 +24,15 @@ import com.optiserve.task.entity.TaskSource;
 import com.optiserve.task.entity.TaskTemplate;
 
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
 
-/** Task life: created (and assigned) -> started -> completed. */
+/**
+ * Task life: created -> auto-assigned by the engine (or waiting) -> started -> completed.
+ * An escalation takes the employee off and runs the engine again.
+ */
 public class TaskBOImpl implements TaskBO {
 
     private static final short FIRST_FLOOR = 1;
@@ -33,16 +44,19 @@ public class TaskBOImpl implements TaskBO {
     private final TaskHistoryDao taskHistoryDao;
     private final RoomDao roomDao;
     private final EmployeeDao employeeDao;
+    private final EscalationDao escalationDao;
     private final AssignmentBO assignmentBO;
 
     public TaskBOImpl(Transaction transaction, TaskDao taskDao, TaskTemplateDao taskTemplateDao,
-                      TaskHistoryDao taskHistoryDao, RoomDao roomDao, EmployeeDao employeeDao, AssignmentBO assignmentBO) {
+                      TaskHistoryDao taskHistoryDao, RoomDao roomDao, EmployeeDao employeeDao,
+                      EscalationDao escalationDao, AssignmentBO assignmentBO) {
         this.transaction = transaction;
         this.taskDao = taskDao;
         this.taskTemplateDao = taskTemplateDao;
         this.taskHistoryDao = taskHistoryDao;
         this.roomDao = roomDao;
         this.employeeDao = employeeDao;
+        this.escalationDao = escalationDao;
         this.assignmentBO = assignmentBO;
     }
 
@@ -82,10 +96,7 @@ public class TaskBOImpl implements TaskBO {
             Task saved = taskDao.insert(task);
 
             addHistory(saved, TaskAction.CREATED, description, createdBy);
-
-            assignmentBO.autoAssign(saved).ifPresent(employee ->
-                    addHistory(saved, TaskAction.ASSIGNED, "Assigned to " + employee.getFullName(), null));
-
+            runEngine(saved, "Auto-assigned");
             return reload(saved.getTaskId());
         });
     }
@@ -141,12 +152,85 @@ public class TaskBOImpl implements TaskBO {
             throw new BusinessRuleException("Task " + task.getTaskCode() + " is not started yet. Start it first");
         }
 
-        return transaction.call(() -> {
+        Task done = transaction.call(() -> {
             taskDao.markCompleted(taskId, remarks);
             addHistory(task, TaskAction.COMPLETED, remarks, userId);
             roomWaitsForInspectionAfter(task);
             return reload(taskId);
         });
+        // The employee has one task less now, so a waiting task may get them.
+        runWaitingQueue();
+        return done;
+    }
+
+    public Escalation escalate(Long taskId, EscalationIssue issue, String reason, Priority newPriority, Long userId) {
+        Task task = reload(taskId);
+        if (task.getCompletedAt() != null) {
+            throw new BusinessRuleException("Task " + task.getTaskCode() + " is already completed, so it cannot be escalated");
+        }
+        if (issue == null) {
+            throw new BusinessRuleException("Choose the issue of the escalation");
+        }
+        if (reason == null || reason.isBlank()) {
+            throw new BusinessRuleException("A reason is required for an escalation");
+        }
+        Priority oldPriority = task.getPriority();
+        Priority priority = newPriority != null ? newPriority : oldPriority;
+        if (priority.ordinal() < oldPriority.ordinal()) {
+            throw new BusinessRuleException("The new priority cannot be lower than the current one (" + oldPriority + ")");
+        }
+
+        return transaction.call(() -> {
+            Escalation escalation = new Escalation();
+            escalation.setTaskId(taskId);
+            escalation.setIssue(issue);
+            escalation.setReason(reason);
+            escalation.setOldPriority(oldPriority);
+            escalation.setNewPriority(priority);
+            escalation.setFromEmployeeId(task.getAssignedEmployeeId());
+            escalation.setEscalatedBy(userId);
+            Escalation saved = escalationDao.insert(escalation);
+
+            addHistory(task, TaskAction.ESCALATED, issue + ": " + reason
+                    + (priority != oldPriority ? " (priority " + oldPriority + " -> " + priority + ")" : ""), userId);
+            if (priority != oldPriority) {
+                taskDao.updatePriority(taskId, priority);
+            }
+            taskDao.unassign(taskId);
+
+            Optional<EngineResult.Candidate> next = runEngine(reload(taskId), "Re-assigned after escalation");
+            if (next.isPresent()) {
+                saved.setToEmployeeId(next.get().employee().getEmployeeId());
+                escalationDao.update(saved);
+            }
+            return saved;
+        });
+    }
+
+    public int runWaitingQueue() {
+        List<Task> waiting = new ArrayList<>();
+        for (Task t : taskDao.findOpen()) {
+            if (t.getAssignedEmployeeId() == null) {
+                waiting.add(t);
+            }
+        }
+        waiting.sort(Comparator.comparing((Task t) -> t.getPriority().ordinal()).reversed()
+                .thenComparing(Task::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder())));
+        int assigned = 0;
+        for (Task t : waiting) {
+            if (transaction.call(() -> runEngine(t, "Auto-assigned from the waiting queue")).isPresent()) {
+                assigned++;
+            }
+        }
+        return assigned;
+    }
+
+    /** Runs the engine for the task and writes the result to the task history. */
+    private Optional<EngineResult.Candidate> runEngine(Task task, String what) {
+        Optional<EngineResult.Candidate> best = assignmentBO.autoAssign(task);
+        best.ifPresent(c -> addHistory(task, TaskAction.ASSIGNED, what + " to " + c.employee().getFullName()
+                + " - score " + c.total() + " (" + c.skillMatch().toLowerCase() + " skill)", null));
+        return best;
     }
 
     /** After the cleaning of a check-out or after a repair, the supervisor still has to inspect the room. */

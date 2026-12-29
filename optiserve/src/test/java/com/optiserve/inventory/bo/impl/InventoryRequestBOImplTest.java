@@ -9,22 +9,14 @@ import com.optiserve.inventory.entity.FloorStock;
 import com.optiserve.inventory.entity.InternalRequest;
 import com.optiserve.inventory.entity.Item;
 import com.optiserve.support.NoTransaction;
-import com.optiserve.task.bo.TaskBO;
-import com.optiserve.task.dao.TaskTemplateDao;
-import com.optiserve.task.entity.Task;
-import com.optiserve.task.entity.TaskSource;
-import com.optiserve.task.entity.TaskTemplate;
-import com.optiserve.task.entity.TemplateCategory;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -35,10 +27,8 @@ class InventoryRequestBOImplTest {
     private final InternalRequestDao internalRequestDao = mock(InternalRequestDao.class);
     private final ItemDao itemDao = mock(ItemDao.class);
     private final FloorStockDao floorStockDao = mock(FloorStockDao.class);
-    private final TaskTemplateDao taskTemplateDao = mock(TaskTemplateDao.class);
-    private final TaskBO taskBO = mock(TaskBO.class);
     private final InventoryRequestBOImpl inventoryBO = new InventoryRequestBOImpl(
-            new NoTransaction(), internalRequestDao, itemDao, floorStockDao, taskTemplateDao, taskBO);
+            new NoTransaction(), internalRequestDao, itemDao, floorStockDao);
 
     private InternalRequest pendingRequest(int qtyRequested) {
         InternalRequest request = new InternalRequest();
@@ -59,42 +49,28 @@ class InventoryRequestBOImplTest {
         when(itemDao.findById(6L)).thenReturn(Optional.of(item));
     }
 
-    private void deliveryTemplateExists() {
-        TaskTemplate template = new TaskTemplate();
-        template.setTemplateId(12L);
-        template.setName("Stock Delivery");
-        when(taskTemplateDao.findByCategory(TemplateCategory.INVENTORY)).thenReturn(List.of(template));
-    }
-
     @Test
-    void acceptTakesTheStockFromTheStoreGivesItToTheFloorAndCreatesTheDeliveryTask() {
+    void acceptMovesTheStockFromTheStoreToTheFloorWithoutADeliveryTask() {
         pendingRequest(10);
         centralStoreHas(50);
-        deliveryTemplateExists();
         FloorStock onFloor = new FloorStock();
         onFloor.setQty(4);
         when(floorStockDao.findById(6L, (short) 3)).thenReturn(Optional.of(onFloor));
-        Task task = new Task();
-        task.setTaskId(90L);
-        when(taskBO.createFloorTask(eq(12L), eq(TaskSource.INTERNAL_REQUEST), eq("IR-1020"), eq((short) 3), any(), any(), eq(9L)))
-                .thenReturn(task);
 
-        Task result = inventoryBO.accept(20L, 8, 9L);
+        InternalRequest result = inventoryBO.accept(20L, 8, 9L);
 
-        assertEquals(90L, result.getTaskId());
+        assertEquals("IR-1020", result.getRequestCode());
         verify(itemDao).adjustCentralQty(6L, -8);
         verify(floorStockDao).updateQty(6L, (short) 3, 12);
         verify(internalRequestDao).accept(20L, 8, 9L);
-        verify(internalRequestDao).linkDeliveryTask(20L, 90L);
+        verify(internalRequestDao, never()).linkDeliveryTask(any(), any());
     }
 
     @Test
     void acceptCreatesTheFloorStockRowWhenTheFloorHasNone() {
         pendingRequest(10);
         centralStoreHas(50);
-        deliveryTemplateExists();
         when(floorStockDao.findById(6L, (short) 3)).thenReturn(Optional.empty());
-        when(taskBO.createFloorTask(any(), any(), any(), any(), any(), any(), any())).thenReturn(new Task());
 
         inventoryBO.accept(20L, 10, 9L);
 
@@ -106,7 +82,6 @@ class InventoryRequestBOImplTest {
     void acceptRefusesWhenTheCentralStoreHasTooLittle() {
         pendingRequest(10);
         centralStoreHas(5);
-        deliveryTemplateExists();
 
         BusinessRuleException e = assertThrows(BusinessRuleException.class, () -> inventoryBO.accept(20L, 8, 9L));
 

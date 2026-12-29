@@ -18,7 +18,6 @@ import com.optiserve.inventory.entity.OrderType;
 import com.optiserve.inventory.entity.Sector;
 import com.optiserve.inventory.entity.Unit;
 import com.optiserve.inventory.entity.Vendor;
-import com.optiserve.task.entity.Task;
 import com.optiserve.inventory.entity.VendorOrder;
 
 import java.util.List;
@@ -172,10 +171,9 @@ public class InventoryMenu {
         Long requestId = ConsoleInput.readLong("request id", true, null);
         Integer qtyApproved = ConsoleInput.readInt("qty approved", true, null, Validation::quantity);
 
-        Task delivery = inventoryRequestBO.accept(requestId, qtyApproved, session.userId());
-
-        System.out.println("Accepted. The stock is moved to the floor. Delivery task " + delivery.getTaskCode() + " created"
-                + (delivery.getAssignedEmployeeId() == null ? ", but no employee is free yet (Pending)." : " for employee id " + delivery.getAssignedEmployeeId() + "."));
+        InternalRequest accepted = inventoryRequestBO.accept(requestId, qtyApproved, session.userId());
+        System.out.println("Accepted " + accepted.getRequestCode() + ": " + accepted.getQtyApproved()
+                + " moved from the central store to the stock of floor " + accepted.getFloorNo() + ".");
     }
 
     private void rejectRequest(Session session) {

@@ -5,17 +5,22 @@ import com.optiserve.task.entity.Task;
 
 import java.util.Optional;
 
-/** Puts employees on tasks, by the engine or by hand. This is the simple version of the assignment engine. */
+/** The auto-assignment engine: picks the best employee for a task. */
 public interface AssignmentBO {
 
     /**
-     * Picks the best employee for the task and saves the choice (task + assignments table).
-     * Rules: the employee is active, has every skill the task template needs, and has the fewest open tasks.
-     *
-     * @return the chosen employee, or empty if nobody fits (the task then stays Pending)
+     * Scores every employee for the task (nothing is saved).
+     * Used to show "why this employee" or "why nobody" in the console.
      */
-    Optional<Employee> autoAssign(Task task);
+    EngineResult evaluate(Task task);
 
-    /** A person chooses the employee. It is saved as an OVERRIDE, which always needs a reason. */
+    /**
+     * Runs the engine and gives the task to the best employee.
+     * Saves the assignment (type AUTO, active mode) and its five scores.
+     * Returns nothing when no employee is eligible: the task then waits.
+     */
+    Optional<EngineResult.Candidate> autoAssign(Task task);
+
+    /** Emergency override by a manager: the employee is chosen by hand and a reason is required. */
     void assignManually(Task task, Employee employee, String reason, Long assignedBy);
 }

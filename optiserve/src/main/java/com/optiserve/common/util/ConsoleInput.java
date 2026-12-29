@@ -11,6 +11,10 @@ import java.time.format.DateTimeParseException;
 import java.util.Scanner;
 import java.util.function.Function;
 
+import org.jline.reader.LineReader;
+import org.jline.reader.LineReaderBuilder;
+import org.jline.terminal.TerminalBuilder;
+
 /**
  * Reads typed values from the console.
  *
@@ -21,6 +25,7 @@ import java.util.function.Function;
 public final class ConsoleInput {
 
     private static final Scanner SC = new Scanner(System.in);
+    private static LineReader passwordReader;
     private static final DateTimeFormatter TS_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private ConsoleInput() {
@@ -111,8 +116,7 @@ public final class ConsoleInput {
         while (true) {
             String password;
             if (System.console() != null) {
-                char[] typed = System.console().readPassword("  " + label + ": ");
-                password = typed == null ? null : new String(typed);
+                password = maskedLine("  " + label + ": ");
             } else {
                 password = line("  " + label + ": ");
             }
@@ -124,6 +128,21 @@ public final class ConsoleInput {
                 return password;
             }
             System.out.println("    " + problem + ".");
+        }
+    }
+
+    /** Reads a line from the real terminal and shows * for each character typed. */
+    private static String maskedLine(String prompt) {
+        try {
+            if (passwordReader == null) {
+                passwordReader = LineReaderBuilder.builder()
+                        .terminal(TerminalBuilder.builder().system(true).build())
+                        .build();
+            }
+            return passwordReader.readLine(prompt, '*');
+        } catch (java.io.IOException | org.jline.reader.UserInterruptException
+                 | org.jline.reader.EndOfFileException e) {
+            return null;
         }
     }
 

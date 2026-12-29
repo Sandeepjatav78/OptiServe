@@ -9,17 +9,10 @@ import com.optiserve.inventory.dao.ItemDao;
 import com.optiserve.inventory.entity.FloorStock;
 import com.optiserve.inventory.entity.InternalRequest;
 import com.optiserve.inventory.entity.Item;
-import com.optiserve.task.bo.TaskBO;
-import com.optiserve.task.dao.TaskTemplateDao;
-import com.optiserve.task.entity.Task;
-import com.optiserve.task.entity.TaskSource;
-import com.optiserve.task.entity.TaskTemplate;
-import com.optiserve.task.entity.TemplateCategory;
 
-/** Request -> accept (stock moves, delivery task) or reject. */
+/** Request -> accept (the stock moves from the central store to the floor) or reject. */
 public class InventoryRequestBOImpl implements InventoryRequestBO {
 
-    private static final String DELIVERY_TEMPLATE = "Stock Delivery";
     private static final short FIRST_FLOOR = 1;
     private static final short LAST_FLOOR = 5;
 
@@ -27,17 +20,13 @@ public class InventoryRequestBOImpl implements InventoryRequestBO {
     private final InternalRequestDao internalRequestDao;
     private final ItemDao itemDao;
     private final FloorStockDao floorStockDao;
-    private final TaskTemplateDao taskTemplateDao;
-    private final TaskBO taskBO;
 
     public InventoryRequestBOImpl(Transaction transaction, InternalRequestDao internalRequestDao, ItemDao itemDao,
-                                  FloorStockDao floorStockDao, TaskTemplateDao taskTemplateDao, TaskBO taskBO) {
+                                  FloorStockDao floorStockDao) {
         this.transaction = transaction;
         this.internalRequestDao = internalRequestDao;
         this.itemDao = itemDao;
         this.floorStockDao = floorStockDao;
-        this.taskTemplateDao = taskTemplateDao;
-        this.taskBO = taskBO;
     }
 
     public InternalRequest request(Long itemId, Integer qty, Short floorNo, String reason, Long userId) {
@@ -60,7 +49,7 @@ public class InventoryRequestBOImpl implements InventoryRequestBO {
         return internalRequestDao.insert(request);
     }
 
-    public Task accept(Long requestId, Integer qtyApproved, Long userId) {
+    public InternalRequest accept(Long requestId, Integer qtyApproved, Long userId) {
         InternalRequest request = findPending(requestId);
         if (qtyApproved == null || qtyApproved < 1 || qtyApproved > request.getQtyRequested()) {
             throw new BusinessRuleException("The approved quantity must be between 1 and " + request.getQtyRequested());
@@ -71,18 +60,12 @@ public class InventoryRequestBOImpl implements InventoryRequestBO {
             throw new BusinessRuleException("Not enough stock of " + item.getName() + ": the central store has " + item.getCentralQty()
                     + ", you want to give " + qtyApproved);
         }
-        TaskTemplate delivery = findDeliveryTemplate();
 
         return transaction.call(() -> {
             itemDao.adjustCentralQty(item.getItemId(), -qtyApproved);
             addToFloorStock(item.getItemId(), request.getFloorNo(), qtyApproved);
             internalRequestDao.accept(requestId, qtyApproved, userId);
-
-            Task task = taskBO.createFloorTask(delivery.getTemplateId(), TaskSource.INTERNAL_REQUEST, request.getRequestCode(),
-                    request.getFloorNo(), "Deliver " + qtyApproved + " x " + item.getName() + " to floor " + request.getFloorNo(),
-                    null, userId);
-            internalRequestDao.linkDeliveryTask(requestId, task.getTaskId());
-            return task;
+            return internalRequestDao.findById(requestId).orElseThrow();
         });
     }
 
@@ -111,14 +94,5 @@ public class InventoryRequestBOImpl implements InventoryRequestBO {
         } else {
             floorStockDao.updateQty(itemId, floorNo, stock.getQty() + qty);
         }
-    }
-
-    private TaskTemplate findDeliveryTemplate() {
-        for (TaskTemplate template : taskTemplateDao.findByCategory(TemplateCategory.INVENTORY)) {
-            if (DELIVERY_TEMPLATE.equals(template.getName())) {
-                return template;
-            }
-        }
-        throw new BusinessRuleException("The task template '" + DELIVERY_TEMPLATE + "' is missing");
     }
 }

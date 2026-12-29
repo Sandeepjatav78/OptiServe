@@ -1,7 +1,6 @@
 package com.optiserve.inventory.bo;
 
 import com.optiserve.inventory.entity.InternalRequest;
-import com.optiserve.task.entity.Task;
 
 /** Business rules of the stock requests that floors send to the central store. */
 public interface InventoryRequestBO {
@@ -15,14 +14,14 @@ public interface InventoryRequestBO {
     InternalRequest request(Long itemId, Integer qty, Short floorNo, String reason, Long userId);
 
     /**
-     * Accepts a request: checks the central stock, takes the quantity out of it, adds it to the floor stock
-     * and creates the delivery task. (Simplified: the floor stock grows when the request is accepted.)
+     * Accepts a request: checks the central stock, takes the quantity out of it and adds it to the floor stock.
+     * No delivery task is created: the stock moves to the floor directly when the request is accepted.
      *
-     * @return the delivery task
+     * @return the accepted request
      * @throws com.optiserve.common.exception.BusinessRuleException if the request is already decided,
      *         the quantity is not between 1 and the requested quantity, or the central store has too little stock
      */
-    Task accept(Long requestId, Integer qtyApproved, Long userId);
+    InternalRequest accept(Long requestId, Integer qtyApproved, Long userId);
 
     /** Rejects a request that is not decided yet. */
     void reject(Long requestId, Long userId);

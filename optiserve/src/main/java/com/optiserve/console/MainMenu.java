@@ -97,29 +97,30 @@ public class MainMenu {
         InternalRequestDaoImpl internalRequestDao = new InternalRequestDaoImpl(connections);
         EnergyReadingDaoImpl energyReadingDao = new EnergyReadingDaoImpl(connections);
         MaintenanceRequestDaoImpl maintenanceRequestDao = new MaintenanceRequestDaoImpl(connections);
+        AssignmentScoreDaoImpl assignmentScoreDao = new AssignmentScoreDaoImpl(connections);
+        ModeWeightDaoImpl modeWeightDao = new ModeWeightDaoImpl(connections);
 
         // Business objects (BO): the rules that join several DAOs
         AssignmentBOImpl assignmentBO = new AssignmentBOImpl(
-                templateSkillDao, employeeDao, employeeSkillDao, taskDao, assignmentDao, engineSettingDao);
-        TaskBOImpl taskBO = new TaskBOImpl(transaction, taskDao, taskTemplateDao, taskHistoryDao, roomDao, employeeDao, assignmentBO);
+                templateSkillDao, taskTemplateDao, taskDao, escalationDao, roomDao, employeeDao, employeeSkillDao,
+                attendanceDao, shiftDao, assignmentDao, assignmentScoreDao, engineSettingDao, modeWeightDao);
+        TaskBOImpl taskBO = new TaskBOImpl(transaction, taskDao, taskTemplateDao, taskHistoryDao, roomDao, employeeDao,
+                escalationDao, assignmentBO);
         BookingBOImpl bookingBO = new BookingBOImpl(transaction, bookingDao, guestDao, roomDao, taskTemplateDao, taskBO);
         ServiceRequestBOImpl serviceRequestBO = new ServiceRequestBOImpl(
                 transaction, serviceRequestDao, bookingDao, taskTemplateDao, taskBO);
         InspectionBOImpl inspectionBO = new InspectionBOImpl(transaction, inspectionDao, roomDao);
         InventoryRequestBOImpl inventoryRequestBO = new InventoryRequestBOImpl(
-                transaction, internalRequestDao, itemDao, floorStockDao, taskTemplateDao, taskBO);
+                transaction, internalRequestDao, itemDao, floorStockDao);
         MaintenanceBOImpl maintenanceBO = new MaintenanceBOImpl(
                 transaction, maintenanceRequestDao, roomDao, taskTemplateDao, taskBO);
         EnergyBOImpl energyBO = new EnergyBOImpl(transaction, energyReadingDao, roomDao, taskTemplateDao, maintenanceBO);
 
         auth = new AuthMenu(userDao, userFloorDao);
         staff = new StaffMenu(shiftDao, skillDao, employeeDao, employeeSkillDao, attendanceDao);
-        task = new TaskMenu(taskTemplateDao, templateSkillDao, taskDao, taskHistoryDao, escalationDao, taskBO);
-        engine = new EngineMenu(
-                new ModeWeightDaoImpl(connections),
-                engineSettingDao,
-                assignmentDao,
-                new AssignmentScoreDaoImpl(connections));
+        task = new TaskMenu(taskTemplateDao, templateSkillDao, taskDao, taskHistoryDao, escalationDao, taskBO,
+                assignmentBO, employeeDao);
+        engine = new EngineMenu(modeWeightDao, engineSettingDao, assignmentDao, assignmentScoreDao);
         frontdesk = new FrontDeskMenu(roomDao, guestDao, bookingDao, serviceRequestDao, inspectionDao,
                 bookingBO, serviceRequestBO, inspectionBO);
         inventory = new InventoryMenu(
@@ -130,8 +131,7 @@ public class MainMenu {
                 new VendorOrderDaoImpl(connections),
                 inventoryRequestBO);
         controlroom = new ControlRoomMenu(energyReadingDao, maintenanceRequestDao, energyBO, maintenanceBO);
-        notification = new NotificationMenu(
-                new NotificationDaoImpl(connections));
+        notification = new NotificationMenu(new NotificationDaoImpl(connections), userDao);
 
         login = new LoginMenu(new AuthBOImpl(userDao, userFloorDao));
     }
@@ -164,14 +164,15 @@ public class MainMenu {
                     .add("Task Templates", task::taskTemplateMenu)
                     .add("Template Skills", task::templateSkillMenu)
                     .add("Assignments", engine::assignmentMenu)
-                    .add("Assignment Mode", engine::engineSettingMenu);
+                    .add("Assignment Mode", () -> engine.engineSettingMenu(session));
             case STAFF_MANAGER -> menu
                     .add("Employee Management", staff::employeeMenu)
                     .add("Employee Skills", staff::employeeSkillMenu)
                     .add("Shift Schedule", staff::shiftMenu)
                     .add("Attendance", staff::attendanceMenu)
                     .add("Assignments", engine::assignmentMenu)
-                    .add("Assignment Mode", engine::engineSettingMenu);
+                    .add("Assignment Mode", () -> engine.engineSettingMenu(session))
+                    .add("Emergency override of a task", () -> task.overrideMenu(session));
             case RECEPTIONIST -> menu
                     .add("Guests", frontdesk::guestMenu)
                     .add("Check-In / Check-Out", () -> frontdesk.bookingMenu(session))
@@ -179,7 +180,7 @@ public class MainMenu {
                     .add("Room Status", frontdesk::roomMenu);
             case FLOOR_SUPERVISOR -> menu
                     .add("Tasks", () -> task.taskMenu(session))
-                    .add("Escalations", task::escalationMenu)
+                    .add("Escalations", () -> task.escalationMenu(session))
                     .add("Staff", staff::employeeMenu)
                     .add("Room Inspection", () -> frontdesk.inspectionMenu(session))
                     .add("Floor Stock", inventory::floorStockMenu)
@@ -194,6 +195,6 @@ public class MainMenu {
                     .add("Energy Monitoring", () -> controlroom.energyReadingMenu(session))
                     .add("Maintenance", () -> controlroom.maintenanceRequestMenu(session));
         }
-        menu.add("Notifications", notification::notificationMenu);
+        menu.add("Notifications", () -> notification.notificationMenu(session));
     }
 }

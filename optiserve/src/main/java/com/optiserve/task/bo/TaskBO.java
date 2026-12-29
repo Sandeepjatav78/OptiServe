@@ -1,6 +1,8 @@
 package com.optiserve.task.bo;
 
 import com.optiserve.common.enums.Priority;
+import com.optiserve.task.entity.Escalation;
+import com.optiserve.task.entity.EscalationIssue;
 import com.optiserve.task.entity.Task;
 import com.optiserve.task.entity.TaskSource;
 
@@ -20,7 +22,7 @@ public interface TaskBO {
     Task createFloorTask(Long templateId, TaskSource source, String sourceRef, Short floorNo, String description, Priority priority, Long createdBy);
 
     /**
-     * A person chooses the employee, for a Pending task or to replace the current employee before the work starts.
+     * Emergency override by the Staff Manager: a person chooses the employee, for a Pending task or to replace the current employee before the work starts.
      *
      * @param reason why the engine's choice is not used (required)
      * @throws com.optiserve.common.exception.BusinessRuleException if the task is started or completed,
@@ -36,4 +38,20 @@ public interface TaskBO {
      * the room moves to Inspection Pending.
      */
     Task complete(Long taskId, String remarks, Long userId);
+
+    /**
+     * Escalates an open task. The old priority and the current employee are taken from the task,
+     * the priority can only go up, the current employee is taken off the task and the engine
+     * runs again without everyone who was taken off this task before.
+     *
+     * @param newPriority null keeps the current priority
+     * @return the saved escalation; toEmployeeId is null when nobody is free (the task waits)
+     */
+    Escalation escalate(Long taskId, EscalationIssue issue, String reason, Priority newPriority, Long userId);
+
+    /**
+     * Runs the engine for every open task without an employee (the waiting queue),
+     * the most urgent first. Returns how many tasks got an employee.
+     */
+    int runWaitingQueue();
 }

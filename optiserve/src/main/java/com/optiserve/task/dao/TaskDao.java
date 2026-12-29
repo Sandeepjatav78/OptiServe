@@ -29,6 +29,9 @@ public interface TaskDao extends CrudDao<Task, Long> {
     /** Assign employee. */
     boolean assignEmployee(Long taskId, Long employeeId);
 
+    /** Takes the employee off an open task and clears its start time (used by an escalation). */
+    boolean unassign(Long taskId);
+
     /** Start task. */
     boolean markStarted(Long taskId);
 

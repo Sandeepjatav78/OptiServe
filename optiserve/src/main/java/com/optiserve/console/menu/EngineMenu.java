@@ -1,5 +1,6 @@
 package com.optiserve.console.menu;
 
+import com.optiserve.auth.bo.Session;
 import com.optiserve.common.util.ConsoleInput;
 import com.optiserve.common.util.TablePrinter;
 import com.optiserve.engine.dao.AssignmentDao;
@@ -8,7 +9,6 @@ import com.optiserve.engine.dao.EngineSettingDao;
 import com.optiserve.engine.dao.ModeWeightDao;
 import com.optiserve.engine.entity.Assignment;
 import com.optiserve.engine.entity.AssignmentScore;
-import com.optiserve.engine.entity.AssignmentType;
 import com.optiserve.engine.entity.EngineMode;
 import com.optiserve.engine.entity.EngineSetting;
 import com.optiserve.engine.entity.ModeWeight;
@@ -33,7 +33,6 @@ public class EngineMenu {
     public void show() {
         new Menu("Engine")
                 .add("Mode Weights", this::modeWeightMenu)
-                .add("Engine Settings", this::engineSettingMenu)
                 .add("Assignments", this::assignmentMenu)
                 .add("Assignment Scores", this::assignmentScoreMenu)
                 .show();
@@ -65,12 +64,26 @@ public class EngineMenu {
                 r -> new Object[] {r.getMode(), r.getSkillPct(), r.getFloorProximityPct(), r.getPendingWorkloadPct(), r.getShiftBufferPct(), r.getRoomPriorityPct()});
     }
 
-    /** The engine has one settings row, so this menu only shows it and changes the active mode. */
-    public void engineSettingMenu() {
-        new Menu("Engine Settings")
-                .add("Show active settings", () -> MenuSupport.showOne(engineSettingDao.getSettings(), this::printEngineSettings))
-                .add("Change active mode", () -> MenuSupport.showChanged(engineSettingDao.changeMode(ConsoleInput.readEnum("mode", true, null, EngineMode.class), ConsoleInput.readLong("updated by", false, null))))
+    /** The engine has one settings row: show the active mode with its weights, or switch the mode. */
+    public void engineSettingMenu(Session session) {
+        new Menu("Assignment Mode")
+                .add("Show active mode and weights", this::showActiveMode)
+                .add("Weights of both modes", () -> printModeWeights(modeWeightDao.findAll()))
+                .add("Change active mode", () -> {
+                    MenuSupport.showChanged(engineSettingDao.changeMode(
+                            ConsoleInput.readEnum("mode", true, null, EngineMode.class), session.userId()));
+                    showActiveMode();
+                })
                 .show();
+    }
+
+    private void showActiveMode() {
+        MenuSupport.showOne(engineSettingDao.getSettings(), this::printEngineSettings);
+        engineSettingDao.getSettings().flatMap(s -> modeWeightDao.findById(s.getActiveMode()))
+                .ifPresent(w -> {
+                    System.out.println("Weights used by the engine now:");
+                    printModeWeights(List.of(w));
+                });
     }
 
     private void printEngineSettings(List<EngineSetting> rows) {
@@ -80,23 +93,34 @@ public class EngineMenu {
                 r -> new Object[] {r.getSettingsId(), r.getActiveMode(), r.getUpdatedBy(), r.getUpdatedAt()});
     }
 
+    /** Read-only: every assignment the engine (AUTO) or a manager (OVERRIDE) made, with its scores. */
     public void assignmentMenu() {
-        CrudMenu.create("Assignments", assignmentDao, this::printAssignments,
-                        () -> ConsoleInput.readLong("assignment id", true, null),
-                        Assignment::new, this::readAssignment)
+        new Menu("Assignments")
+                .add("List all", () -> printAssignments(assignmentDao.findAll()))
                 .add("Find by task", () -> printAssignments(assignmentDao.findByTask(ConsoleInput.readLong("task id", true, null))))
                 .add("Find by employee", () -> printAssignments(assignmentDao.findByEmployee(ConsoleInput.readLong("employee id", true, null))))
+                .add("Scores of an assignment", this::showScores)
                 .show();
     }
 
-    private Assignment readAssignment(Assignment row) {
-        row.setTaskId(ConsoleInput.readLong("task id", true, row.getTaskId()));
-        row.setEmployeeId(ConsoleInput.readLong("employee id", true, row.getEmployeeId()));
-        row.setMode(ConsoleInput.readEnum("mode", true, row.getMode(), EngineMode.class));
-        row.setType(ConsoleInput.readEnum("type", true, row.getType(), AssignmentType.class));
-        row.setOverrideReason(ConsoleInput.readString("override reason", false, row.getOverrideReason()));
-        row.setAssignedBy(ConsoleInput.readLong("assigned by", false, row.getAssignedBy()));
-        return row;
+    /** The total is not stored: sum(score x weight of the assignment's mode) / 100. */
+    private void showScores() {
+        Long id = ConsoleInput.readLong("assignment id", true, null);
+        Assignment assignment = assignmentDao.findById(id).orElse(null);
+        AssignmentScore score = assignmentScoreDao.findById(id).orElse(null);
+        if (assignment == null || score == null) {
+            System.out.println("No scores for assignment " + id + " (an OVERRIDE has no scores).");
+            return;
+        }
+        printAssignmentScores(List.of(score));
+        modeWeightDao.findById(assignment.getMode()).ifPresent(w -> {
+            long total = Math.round((score.getSkillScore() * w.getSkillPct()
+                    + score.getFloorProximityScore() * w.getFloorProximityPct()
+                    + score.getPendingWorkloadScore() * w.getPendingWorkloadPct()
+                    + score.getShiftBufferScore() * w.getShiftBufferPct()
+                    + score.getRoomPriorityScore() * w.getRoomPriorityPct()) / 100.0);
+            System.out.println("Mode " + assignment.getMode() + " -> total score " + total);
+        });
     }
 
     private void printAssignments(List<Assignment> rows) {

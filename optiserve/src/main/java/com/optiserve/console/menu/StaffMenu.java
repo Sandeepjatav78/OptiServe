@@ -167,7 +167,30 @@ public class StaffMenu {
                         Attendance::new, this::readAttendance)
                 .add("Find by date", () -> printAttendance(attendanceDao.findByDate(ConsoleInput.readDate("att date", true, null))))
                 .add("Find by employee", () -> printAttendance(attendanceDao.findByEmployee(ConsoleInput.readLong("employee id", true, null))))
+                .add("Mark all active employees PRESENT today", this::markAllPresentToday)
                 .show();
+    }
+
+    /** The engine only assigns employees who are PRESENT today, so this is the first step of every day. */
+    private void markAllPresentToday() {
+        java.time.LocalDate today = java.time.LocalDate.now();
+        java.util.Set<Long> alreadyMarked = new java.util.HashSet<>();
+        for (Attendance row : attendanceDao.findByDate(today)) {
+            alreadyMarked.add(row.getEmployeeId());
+        }
+        int added = 0;
+        for (com.optiserve.staff.entity.Employee employee : employeeDao.findAll()) {
+            if (Boolean.TRUE.equals(employee.getIsActive()) && !alreadyMarked.contains(employee.getEmployeeId())) {
+                Attendance row = new Attendance();
+                row.setEmployeeId(employee.getEmployeeId());
+                row.setAttDate(today);
+                row.setStatus(AttendanceStatus.PRESENT);
+                attendanceDao.insert(row);
+                added++;
+            }
+        }
+        System.out.println(added + " employee(s) marked PRESENT for " + today
+                + " (" + alreadyMarked.size() + " already had a row for today and were not changed).");
     }
 
     private Attendance readAttendance(Attendance row) {

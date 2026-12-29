@@ -239,6 +239,21 @@ public class TaskDaoImpl implements TaskDao {
         }
     }
 
+    public boolean unassign(Long taskId) {
+        String sql = "UPDATE tasks "
+                + "SET assigned_employee_id = NULL, started_at = NULL "
+                + "WHERE task_id = ? AND completed_at IS NULL";
+
+        try (Connection con = connections.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setObject(1, taskId);
+
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw new DataAccessException(e);
+        }
+    }
+
     public boolean markStarted(Long taskId) {
         String sql = "UPDATE tasks "
                 + "SET started_at = now() "
